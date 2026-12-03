@@ -37,6 +37,7 @@ Her modun en iyi skoru ayrı saklanır; seçili mod hatırlanır.
   - Top: Sarı top, Mavi bilye (60), Tenis topu (80), Nazar boncuğu (200), Altın top (300)
   - Masa: Yeşil çuha, Gece mavisi (80), Kırmızı kadife (120), Ahşap masa (200)
 - Joker (3000 jeton, tekrar alınabilir): seçim sırasında mor Joker düğmesi çıkar; basınca henüz seçilmemiş sıradaki topun bardağı kısa süre açılır. Turda en fazla bir kez, günlük meydan okumada kullanılamaz. Normal oyunda her 10. seviyeye çıkışta 1 Joker hediye.
+- Üçüncü sıra: 8. seviyeden itibaren (klasik, zamana karşı ve tek can modlarında) masaya üçüncü bir sıra ve üçüncü bir top gelir; her sıradan bir bardak seçilir. Üçü de doğruysa puan ×1,5 ve +10 jeton. Düelloda ve günlük meydan okumada iki sıra kalır.
 - Jeton, alınan ve seçili görünümler cihazda (localStorage) saklanır.
 
 ## Günlük meydan okuma

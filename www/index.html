@@ -184,7 +184,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <ul>
       <li>Her seviyede karıştırma uzar ve hızlanır.</li>
       <li>5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir.</li>
-      <li>9. seviyeden sonra iki sıra komple yer değiştirebilir.</li>
+      <li>8. seviyeden itibaren masaya <b>üçüncü sıra</b> (yeşil bardaklar) gelir: üç top, üç seçim. Hepsini bilmenin ödülü ×1.5.</li>
+      <li>9. seviyeden sonra sıralar komple yer değiştirebilir.</li>
     </ul>
     <h3>Oyun modları</h3>
     <ul>
@@ -222,7 +223,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 {
 // difficulty grows with every won round
 const P=n=>({steps:Math.min(4+n,20),dur:Math.max(210,740-n*40),mult:1+(n-1)*.25,idle:n<3?0:Math.max(.1,.4-n*.03),cross:n<5?0:Math.min(.4,.1+(n-5)*.05),rowSwap:n<9?0:Math.min(.18,.06+(n-9)*.02),show:Math.max(1000,1800-n*60)});
-const COLX=[-2.2,0,2.2], ROWZ=[-2.0,2.0], OPEN=1.85, CUPS=.9;
+const COLX=[-2.2,0,2.2], OPEN=1.85, CUPS=.9;
+let ROWZ=[-2.0,2.0], NR=2;
+const THIRD_ROW=8; // from this level on (classic, 60 s and one-life modes) a third row of cups joins
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const board=document.getElementById('board'), fx=document.getElementById('fx'), statusEl=document.getElementById('status'), go=document.getElementById('go');
 const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), livesEl=document.getElementById('lives'), lvlEl=document.getElementById('lvl'), viewBtn=document.getElementById('view');
@@ -258,7 +261,10 @@ table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
 const wood=new THREE.MeshStandardMaterial({color:lin(0x7a4522),roughness:.6});
 [[0,-4.55,9.6,.5],[0,4.55,9.6,.5],[-4.55,0,.5,8.6],[4.55,0,.5,8.6]].forEach(([x,z,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.45,d),wood);m.position.set(x,.22,z);m.castShadow=m.receiveShadow=true;scene.add(m)});
 const lineMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.08});
-ROWZ.forEach(z=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(7.6,.06),lineMat);l.rotation.x=-Math.PI/2;l.position.set(0,.005,z);scene.add(l)});
+let rowLines=[];
+function setRows(n){NR=n;ROWZ=n===3?[-3.1,0,3.1]:[-2.0,2.0];rowLines.forEach(l=>scene.remove(l));
+  rowLines=ROWZ.map(z=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(7.6,.06),lineMat);l.rotation.x=-Math.PI/2;l.position.set(0,.005,z);scene.add(l);return l})}
+setRows(2);
 
 // upside-down cups: wide rim on the table, closed top; one lathe profile per shape (top centre -> rim)
 const lathe=pts=>new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)).reverse(),48);
@@ -301,11 +307,11 @@ const SKINS={
 };
 const LOOK={
   cup:{
-    classic:{geo:'classic',mats:[std(0xe0302f),std(0x2c6ae6)],extra:()=>[[bandGeo,std(0xffffff,{roughness:.4}),.82]]},
-    tea:{geo:'tea',mats:[std(0xb8521e,{roughness:.12}),std(0x7a2f10,{roughness:.12})],extra:()=>[[teaRimGeo,std(0xe2b04a,{metalness:.5,roughness:.3}),.05,'flat']]},
-    mug:{geo:'mug',mats:[std(0xf4efe6,{roughness:.22}),std(0x1f8a9e,{roughness:.22})],extra:r=>[[mugBandGeo,std(r?0xffffff:0xc0262d),.32],[handleGeo,null,.62,'handle']]},
-    neon:{geo:'classic',mats:[glow(0xff3fa4),glow(0x28e0ff)],extra:()=>[[bandGeo,std(0x1b1b24),.82]]},
-    gold:{geo:'classic',mats:[std(0xf2c14e,{metalness:.55,roughness:.28}),std(0xcfd4dc,{metalness:.55,roughness:.28})],extra:()=>[[bandGeo,std(0x3a2a12),.82]]}
+    classic:{geo:'classic',mats:[std(0xe0302f),std(0x2c6ae6),std(0x2fae57)],extra:()=>[[bandGeo,std(0xffffff,{roughness:.4}),.82]]},
+    tea:{geo:'tea',mats:[std(0xb8521e,{roughness:.12}),std(0x7a2f10,{roughness:.12}),std(0xd99a3e,{roughness:.12})],extra:()=>[[teaRimGeo,std(0xe2b04a,{metalness:.5,roughness:.3}),.05,'flat']]},
+    mug:{geo:'mug',mats:[std(0xf4efe6,{roughness:.22}),std(0x1f8a9e,{roughness:.22}),std(0xe8b21e,{roughness:.22})],extra:r=>[[mugBandGeo,std(r?0xffffff:0xc0262d),.32],[handleGeo,null,.62,'handle']]},
+    neon:{geo:'classic',mats:[glow(0xff3fa4),glow(0x28e0ff),glow(0x7dff4a)],extra:()=>[[bandGeo,std(0x1b1b24),.82]]},
+    gold:{geo:'classic',mats:[std(0xf2c14e,{metalness:.55,roughness:.28}),std(0xcfd4dc,{metalness:.55,roughness:.28}),std(0xc0773a,{metalness:.55,roughness:.28})],extra:()=>[[bandGeo,std(0x3a2a12),.82]]}
   },
   ball:{
     yellow:std(0xffcc22,{roughness:.3,metalness:.05,side:THREE.FrontSide}),
@@ -472,8 +478,9 @@ function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h
   return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);const t=(h^=h>>>16)>>>0;return t/4294967296}}
 function build(){
   clearCups();
-  for(let r=0;r<2;r++)for(let col=0;col<3;col++){const m=makeCup(r);m.g.position.set(COLX[col],0,ROWZ[r]);m.hit.userData.id=cups.length;cups.push({m,row:r,col,ball:false})}
-  [0,1].forEach(r=>{const row=cups.filter(c=>c.row===r);const c=row[rnd()*3|0];c.ball=true;c.m.ball.visible=true});
+  setRows(mode==='normal'&&gm!=='duel'&&level>=THIRD_ROW?3:2);
+  for(let r=0;r<NR;r++)for(let col=0;col<3;col++){const m=makeCup(r);m.g.position.set(COLX[col],0,ROWZ[r]);m.hit.userData.id=cups.length;cups.push({m,row:r,col,ball:false})}
+  ROWZ.forEach((_,r)=>{const row=cups.filter(c=>c.row===r);const c=row[rnd()*3|0];c.ball=true;c.m.ball.visible=true});
 }
 
 // both cups orbit their midpoint in the same direction and lean into the move
@@ -496,11 +503,12 @@ async function shuffle(){const tk=gameToken;
     const an=[],pairs=[],last=s===L.steps-1&&L.steps>=6,dd=last?d*1.8:d;
     if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart(Math.max(5,Math.ceil((1100+dd)/480)));dolly(.86,300);await wait(1100)}if(tk!==gameToken)return;
     const swap=(a,b)=>{pairs.push([cups.indexOf(a),cups.indexOf(b)]);return swapCups(a,b,dd)};
-    if(rnd()<L.rowSwap){for(let col=0;col<3;col++)an.push(swap(at(0,col),at(1,col),d))}
+    if(rnd()<L.rowSwap){let r1=0,r2=1;if(NR===3){r1=rnd()*3|0;r2=(r1+1+(rnd()*2|0))%3}for(let col=0;col<3;col++)an.push(swap(at(r1,col),at(r2,col),d))}
     else if(rnd()<L.cross){
-      const a=at(0,rnd()*3|0),b=at(1,rnd()*3|0);an.push(swap(a,b,d));
-      const r=rnd()<.5?1:0,rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
-    }else{const idle=rnd()<L.idle?(rnd()*2|0):-1;for(let r=0;r<2;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
+      let r1=0,r2=1;if(NR===3){r1=rnd()*3|0;r2=(r1+1+(rnd()*2|0))%3}
+      const a=at(r1,rnd()*3|0),b=at(r2,rnd()*3|0);an.push(swap(a,b,d));
+      const r=NR===3?(rnd()*3|0):(rnd()<.5?1:0),rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
+    }else{const idle=rnd()<L.idle?(rnd()*NR|0):-1;for(let r=0;r<NR;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
     SFX.swoosh(dd);replayLog.steps.push({d:dd,pairs});
     await Promise.all(an);await wait(40);if(tk!==gameToken)return;
   }
@@ -521,17 +529,17 @@ async function round(){const tk=gameToken;
   const balls=cups.filter(c=>c.ball);
   await stagger(balls,150,c=>{ringIn(c,0xffd23f);SFX.open();return openCup(c,560)});if(tk!==gameToken)return;
   SFX.bounce();await Promise.all(balls.map(ballHop));if(tk!==gameToken)return;
-  setStatus('Topların yerini aklında tut','Üstte biri, altta biri.');
+  setStatus('Topların yerini aklında tut',NR===3?'Her sırada bir top var.':'Üstte biri, altta biri.');
   await wait(P(level).show);if(tk!==gameToken)return;
   balls.forEach(c=>c.m.ring.visible=false);
   setTimeout(SFX.thud,120);await Promise.all(balls.map(c=>closeCup(c,480)));if(tk!==gameToken)return;
   await Promise.all(cups.map((c,i)=>wait(i*30).then(()=>wiggle(c,320,.12))));if(tk!==gameToken)return;
-  phase='shuffle';setStatus('Karışıyor…','İki sırayı birden izle.');
+  phase='shuffle';setStatus('Karışıyor…',NR===3?'Üç sırayı birden izle.':'İki sırayı birden izle.');
   await dolly(.93,500);if(tk!==gameToken)return;
   await shuffle();if(tk!==gameToken)return;
   await dolly(1,400);if(tk!==gameToken)return;
   phase='pick';pickStart=performance.now();jokerUsed=false;renderJoker();
-  setStatus('İki bardak seç','Topların hangi bardaklarda olduğunu düşünüyorsun?');
+  setStatus(NR===3?'Üç bardak seç':'İki bardak seç','Topların hangi bardaklarda olduğunu düşünüyorsun?');
 }
 
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tapPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.7);
@@ -549,7 +557,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 async function pick(c){const tk=gameToken;
   if(phase!=='pick'||picks.includes(c))return;
   picks.push(c);ringIn(c,0xffffff);hop(c);SFX.select();haptic('impact',{style:'LIGHT'});
-  if(picks.length<2)return;
+  if(picks.length<NR)return;
   phase='reveal';jokerBtn.hidden=true;
   if(mode==='daily')dailyMs+=performance.now()-pickStart;
   const fast=performance.now()-pickStart<3000,L=P(level);
@@ -565,16 +573,18 @@ async function pick(c){const tk=gameToken;
   const hits=picks.filter(p=>p.ball).length;let gained=0,note='';
   if(mode==='daily'){dailyResult(hits);return}
   if(gm==='duel'){duelResult(hits,fast,L);return}
-  if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;if(mode==='normal'&&gm!=='duel'&&level%10===0){wallet.jokers=(wallet.jokers||0)+1;saveWallet();note+=' · +1 Joker!';setTimeout(()=>popup('+1 Joker'),900)}confetti();SFX.win()}
-  else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);if(gm!=='time')lives-=2-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
+  const all=hits===NR;
+  if(all){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus*(NR===3?1.5:1))+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;if(mode==='normal'&&gm!=='duel'&&level%10===0){wallet.jokers=(wallet.jokers||0)+1;saveWallet();note+=' · +1 Joker!';setTimeout(()=>popup('+1 Joker'),900)}confetti();SFX.win()}
+  else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits)gained=Math.round(30*hits*L.mult);if(gm!=='time')lives-=NR-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
   if(gm==='one'&&gained){gained=Math.round(gained*1.5);note+=(note?' · ':'')+'Tek can ×1.5'}
   // coins: the shop currency
-  const coinsWon=hits===2?10+2*(level-1)+(fast?5:0):hits*3;
+  const coinsWon=all?10+2*(level-1)+(NR===3?10:0)+(fast?5:0):hits*3;
   if(coinsWon){wallet.coins+=coinsWon;saveWallet();renderCoins(true);note+=(note?' · ':'')+`+${coinsWon} jeton`}
   if(gained)popup('+'+gained);
   countUp(score,score+gained);score+=gained;renderLives();saveBest();
-  const head=hits===2?`İkisi de doğru! +${gained}`:hits===1?`Biri doğru. +${gained}`:'İkisi de kaçtı.';
-  if(hits<2)replayBtn.hidden=false;
+  const head=all?`${NR===3?'Üçü':'İkisi'} de doğru! +${gained}`:hits?`${NR===3?hits+' doğru':'Biri doğru'}. +${gained}`:NR===3?'Hepsi kaçtı.':'İkisi de kaçtı.';
+  if(!all)replayBtn.hidden=false;
+  if(all&&level===THIRD_ROW&&mode==='normal'&&gm!=='duel')note+=(note?' · ':'')+'Sıradaki turda üçüncü sıra geliyor!';
   if(lives<=0||(gm==='time'&&timeUp)){gameOver(gm==='time'?'Süre doldu! '+head:head);return}
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=gm==='time';
   if(gm==='time'){const t=gameToken;setTimeout(()=>{if(t===gameToken&&phase==='between'&&gm==='time')round()},1300)}
@@ -631,16 +641,16 @@ const replayBtn=document.getElementById('replay'),slowEl=document.getElementById
 /* joker: during the pick phase, briefly lifts the cup hiding one ball (the row you have not picked yet) */
 const JOKER_PRICE=3000,jokerBtn=document.getElementById('jokerBtn'),jokerN=document.getElementById('jokerN');
 let jokerUsed=false;
-function renderJoker(){jokerN.textContent=wallet.jokers||0;jokerBtn.hidden=!(phase==='pick'&&mode==='normal'&&gm!=='duel'&&!jokerUsed&&(wallet.jokers||0)>0&&picks.length<2)}
+function renderJoker(){jokerN.textContent=wallet.jokers||0;jokerBtn.hidden=!(phase==='pick'&&mode==='normal'&&gm!=='duel'&&!jokerUsed&&(wallet.jokers||0)>0&&picks.length<NR)}
 jokerBtn.addEventListener('click',async()=>{
   if(phase!=='pick'||jokerUsed||!(wallet.jokers>0))return;
   jokerUsed=true;wallet.jokers--;saveWallet();jokerBtn.hidden=true;phase='joker';const t0=performance.now();const tk=gameToken;
-  const row=picks.length?1-picks[0].row:(Math.random()*2|0),c=cups.find(x=>x.ball&&x.row===row)||cups.find(x=>x.ball&&!picks.includes(x));
-  setStatus('Joker!',(row===0?'Üst':'Alt')+' sıradaki top burada.');SFX.unlock();SFX.open();haptic('impact',{style:'MEDIUM'});
+  const free=ROWZ.map((_,r)=>r).filter(r=>!picks.some(p=>p.row===r)),row=free.length?free[Math.random()*free.length|0]:0,c=cups.find(x=>x.ball&&x.row===row)||cups.find(x=>x.ball&&!picks.includes(x));
+  setStatus('Joker!',(NR===3?['Üst','Orta','Alt']:['Üst','Alt'])[row]+' sıradaki top burada.');SFX.unlock();SFX.open();haptic('impact',{style:'MEDIUM'});
   const wasRing=c.m.ring.visible;ringIn(c,0xb57bff);await openCup(c,420);SFX.bounce();await wait(900);await closeCup(c,380);
   if(tk!==gameToken)return;
   if(!wasRing&&!picks.includes(c))c.m.ring.visible=false;
-  pickStart+=performance.now()-t0;phase='pick';setStatus('İki bardak seç',picks.length?'Bir bardak daha seç.':'Topların hangi bardaklarda olduğunu düşünüyorsun?');
+  pickStart+=performance.now()-t0;phase='pick';setStatus(NR===3?'Üç bardak seç':'İki bardak seç',picks.length?`${NR-picks.length} bardak daha seç.`:'Topların hangi bardaklarda olduğunu düşünüyorsun?');
 });
 
 // replay helpers: see-through cups and a glowing trail behind each ball
@@ -650,7 +660,7 @@ function ghostCups(on){const mats=new Set();cups.forEach(c=>c.m.inner.traverse(o
 let trails=[];
 function startTrails(){trails=cups.filter(c=>c.ball).map(c=>{const n=4000,pos=new Float32Array(n*3),geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setDrawRange(0,0);
-  const line=new THREE.Points(geo,new THREE.PointsMaterial({color:c.m.r===0?0xffd23f:0x7fe7ff,size:7,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false}));scene.add(line);return {c,geo,pos,n,k:0,line}})}
+  const line=new THREE.Points(geo,new THREE.PointsMaterial({color:[0xffd23f,0x7fe7ff,0x8dff8a][c.m.r],size:7,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false}));scene.add(line);return {c,geo,pos,n,k:0,line}})}
 function tickTrails(){trails.forEach(t=>{if(t.k>=t.n)return;const p=t.c.m.g.position;t.pos.set([p.x,.06,p.z],t.k*3);t.k++;t.geo.setDrawRange(0,t.k);t.geo.attributes.position.needsUpdate=true})}
 function stopTrails(){trails.forEach(t=>{scene.remove(t.line);t.geo.dispose()});trails=[]}
 // skip: jump to the end of the replay; close: also clear the replay view right away
