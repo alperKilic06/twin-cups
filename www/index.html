@@ -51,6 +51,8 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#06281e;touch-action:manipulation}
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.qx{position:absolute;right:10px;top:10px;z-index:4;border:0;width:38px;height:38px;border-radius:50%;background:#000b;color:#fff;font:700 18px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.qx.armed{background:#e5484d}
 .rclose{position:absolute;right:10px;top:10px;z-index:4;border:0;background:#000b;color:#fff;font:700 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer}
 .joker{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:linear-gradient(180deg,#b57bff,#7b3fe4);color:#fff;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 16px 0 10px;border-radius:12px;box-shadow:0 3px 0 #4e2299,0 6px 18px #0006;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .joker b{background:#ffffff33;border-radius:8px;padding:0 7px;font-size:15px}
@@ -137,7 +139,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="joker" id="jokerBtn" hidden aria-label="Joker kullan"><i class="card">J</i> Joker <b id="jokerN">0</b></button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="joker" id="jokerBtn" hidden aria-label="Joker kullan"><i class="card">J</i> Joker <b id="jokerN">0</b></button><button class="qx" id="quitBtn" hidden aria-label="Oyundan çık" title="Oyundan çık">✕</button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
@@ -185,6 +187,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </ul>
     <h3>İpuçları</h3>
     <ul>
+      <li>Oyun sırasında masanın sağ üstündeki <b>✕</b> ile oyundan çıkıp başa dönebilirsin (yanlışlıkla basılmasın diye iki kez dokunman gerekir).</li>
       <li>Bir topu kaçırırsan <b>Topun yolunu izle</b> ile karıştırmayı yavaş çekimde yeniden izleyebilirsin.</li>
       <li>Sağ üstteki simgelerle sesi açıp kapatabilir (hoparlör) ve kamerayı üstten ve eğik görünüm arasında değiştirebilirsin (göz).</li>
     </ul>
@@ -542,6 +545,23 @@ async function pick(c){
   if(hits<2)replayBtn.hidden=false;
   if(lives<=0){phase='over';SFX.over();renderDaily();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false;return}
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=false;
+}
+
+/* ✕ on the board: leave the current game and go back to the start screen (two taps, so it is not hit by accident) */
+const quitBtn=document.getElementById('quitBtn');let quitArmed=0;
+function renderQuit(){const on=mode==='normal'&&['show','shuffle','pick','joker','reveal','between'].includes(phase);quitBtn.hidden=!on;
+  const ok=['pick','between'].includes(phase);quitBtn.disabled=!ok;quitBtn.style.opacity=ok?1:.45;if(!ok){quitArmed=0;quitBtn.classList.remove('armed')}}
+setInterval(renderQuit,200);
+quitBtn.addEventListener('click',()=>{if(!['pick','between'].includes(phase)||mode!=='normal')return;
+  if(!quitArmed){quitArmed=setTimeout(()=>{quitArmed=0;quitBtn.classList.remove('armed')},2500);quitBtn.classList.add('armed');toast('Oyundan çıkmak için tekrar dokun');return}
+  clearTimeout(quitArmed);quitArmed=0;quitBtn.classList.remove('armed');quitGame()});
+function quitGame(){
+  if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
+  endReplayView();phase='idle';mode='normal';picks=[];score=0;lives=3;streak=0;wins=0;level=1;
+  scoreEl.textContent=0;lvlEl.textContent=1;renderLives();replayBtn.hidden=true;jokerBtn.hidden=true;quitBtn.hidden=true;
+  rnd=Math.random;build();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
+  go.textContent='Başla';go.disabled=false;shopBtn.disabled=false;renderDaily();
+  setStatus('İki topu takip et','Üst sıradaki ve alt sıradaki top aynı anda karışacak.');SFX.select();
 }
 
 /* slow-motion replay of the last shuffle */
