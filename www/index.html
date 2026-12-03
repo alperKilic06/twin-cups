@@ -339,7 +339,9 @@ const SFX=(()=>{
     win(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,{type:'triangle',vol:.16,delay:i*.09}));tone(1568,.35,{vol:.06,delay:.36})},
     half(){tone(523,.16,{type:'triangle',vol:.14});tone(587,.22,{type:'triangle',vol:.12,delay:.14})},
     miss(){tone(330,.22,{type:'sawtooth',vol:.06,to:300});tone(247,.35,{type:'sawtooth',vol:.06,to:220,delay:.2})},
-    heart(){tone(70,.12,{vol:.5});tone(58,.16,{vol:.4,delay:.2})},
+    // n beats, each "lub-dub", getting a little faster and louder toward the end
+    heart(n=1,gap=.55){let t=0;for(let i=0;i<n;i++){const v=.38+.14*i/Math.max(1,n-1);tone(70,.12,{vol:v,delay:t});tone(58,.16,{vol:v*.8,delay:t+.2});
+      setTimeout(()=>haptic('impact',{style:'MEDIUM'}),t*1000);t+=gap*Math.pow(.93,i)}},
     over(){[392,330,262,196].forEach((f,i)=>tone(f,.3,{type:'triangle',vol:.14,delay:i*.18}))}
   };
 })();
@@ -394,7 +396,7 @@ async function shuffle(){
   replayLog={start:cups.map(c=>[c.row,c.col]),steps:[]};
   for(let s=0;s<L.steps;s++){
     const an=[],pairs=[],last=s===L.steps-1&&L.steps>=6,dd=last?d*1.8:d;
-    if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart();dolly(.86,300);await wait(380)}
+    if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart(Math.max(5,Math.ceil((1100+dd)/480)));dolly(.86,300);await wait(1100)}
     const swap=(a,b)=>{pairs.push([cups.indexOf(a),cups.indexOf(b)]);return swapCups(a,b,dd)};
     if(rnd()<L.rowSwap){for(let col=0;col<3;col++)an.push(swap(at(0,col),at(1,col),d))}
     else if(rnd()<L.cross){
