@@ -51,7 +51,8 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#06281e;touch-action:manipulation}
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
-.qx{position:absolute;right:10px;top:10px;z-index:4;border:0;width:38px;height:38px;border-radius:50%;background:#000b;color:#fff;font:700 18px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.qx{background:#e5484d;color:#fff}
+.ibtn[hidden]{display:none}
 .rclose{position:absolute;right:10px;top:10px;z-index:4;border:0;background:#000b;color:#fff;font:700 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer}
 .joker{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:linear-gradient(180deg,#b57bff,#7b3fe4);color:#fff;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 16px 0 10px;border-radius:12px;box-shadow:0 3px 0 #4e2299,0 6px 18px #0006;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .joker b{background:#ffffff33;border-radius:8px;padding:0 7px;font-size:15px}
@@ -146,7 +147,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div class="wrap">
   <div class="top">
-    <div class="brand"><h1>Twin Cups</h1><div class="icons">
+    <div class="brand"><h1>Twin Cups</h1><div class="icons"><button class="ibtn qx" id="quitBtn" hidden aria-label="Oyundan çık" title="Oyundan çık"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></button>
       <button class="ibtn" id="mute" aria-pressed="false" aria-label="Ses" title="Ses"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
       <button class="ibtn" id="view" aria-label="Kamera açısı: Üstten" title="Kamera açısı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button class="ibtn" id="helpBtn" aria-label="Nasıl oynanır?" title="Nasıl oynanır?"><span>?</span></button>
@@ -158,7 +159,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="joker" id="jokerBtn" hidden aria-label="Joker kullan"><i class="card">J</i> Joker <b id="jokerN">0</b></button><button class="qx" id="quitBtn" hidden aria-label="Oyundan çık" title="Oyundan çık">✕</button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div><div class="venue" id="venue" hidden></div></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="joker" id="jokerBtn" hidden aria-label="Joker kullan"><i class="card">J</i> Joker <b id="jokerN">0</b></button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div><div class="venue" id="venue" hidden></div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
