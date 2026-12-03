@@ -103,6 +103,7 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .adbtns button{border:0;height:46px;padding:0 18px;border-radius:12px;font:800 16px "Baloo 2",system-ui,sans-serif;cursor:pointer;background:var(--ball);color:#2a2000}
 .adbtns button.alt{background:#ffffff22;color:#fff}
 .adbtns button:disabled{background:#ffffff14;color:#9ab;cursor:default}
+.native .demo-only{display:none}
 .hint{font-size:13px;color:var(--mute);margin:12px 0 0}
 
 .seg{display:flex;background:#00000033;border-radius:14px;padding:4px;gap:2px}
@@ -174,7 +175,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="phead"><h2 id="shopTitle">Mağaza</h2><span class="wallet"><i class="coin"></i><span id="coins2">0</span></span><button class="x" id="closeShop">Kapat</button></div>
     <div class="tabs" id="tabs"><button data-t="cup" aria-pressed="true">Bardak</button><button data-t="ball" aria-pressed="false">Top</button><button data-t="table" aria-pressed="false">Masa</button><button data-t="joker" aria-pressed="false">Joker</button><button data-t="pack" aria-pressed="false">Paket</button></div>
     <div class="items" id="items"></div>
-    <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5. Her 10. seviyede 1 Joker hediye. Test sürümünde Paket ve reklamlar demodur, ödeme alınmaz.</p>
+    <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5. Her 10. seviyede 1 Joker hediye.<span class="demo-only"> Test sürümünde Paket ve reklamlar demodur, ödeme alınmaz.</span></p>
   </div>
 </div>
 <div class="adsheet" id="adSheet" hidden><div class="adbox" role="dialog" aria-modal="true" aria-labelledby="adHead"><small id="adTag">Reklam · demo</small><h2 id="adHead"></h2><p id="adBody"></p><div class="adbtns" id="adBtns"></div></div></div>
@@ -213,7 +214,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h3>Jeton, mağaza ve günlük meydan okuma</h3>
     <ul>
       <li><b>Joker</b>: seçim sırasında ekranda mor Joker düğmesi çıkar, basınca bir topun yerini kısa süre gösterir. Her turda en fazla bir kez kullanılır. Her 10. seviyede 1 Joker hediye edilir, mağazadan 3000 jetona da alınabilir. Günlük meydan okumada kullanılamaz.</li>
-      <li>Joker almanın başka yolları: mağazada <b>Reklam izle</b> (günde 5 kez, 1 Joker) ya da <b>Paket</b> sekmesinden Joker paketleri. Aynı sekmede <b>Reklamları kaldır</b> da var. Test sürümünde ödeme alınmaz, reklamlar temsilîdir.</li>
+      <li>Joker almanın başka yolları: mağazada <b>Reklam izle</b> (günde 5 kez, 1 Joker) ya da <b>Paket</b> sekmesinden Joker paketleri. Aynı sekmede <b>Reklamları kaldır</b> da var.<span class="demo-only"> Test sürümünde ödeme alınmaz, reklamlar temsilîdir.</span></li>
       <li>Kazandıkça jeton toplarsın. <b>Mağaza</b>'dan yeni bardak, top ve masa görünümleri alabilirsin.</li>
       <li><b>Günlük meydan okuma</b>: her gün 5 tur, o gün herkes aynı karıştırmaları oynar. Günde bir deneme hakkın var, sonucun <b>Sıralama</b>'da görünür.</li>
     </ul>
@@ -223,6 +224,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <li>Bir topu kaçırırsan <b>Topun yolunu izle</b> ile karıştırmayı yavaş çekimde yeniden izleyebilirsin.</li>
       <li>Sağ üstteki simgelerle sesi açıp kapatabilir (hoparlör) ve kamerayı üstten ve eğik görünüm arasında değiştirebilirsin (göz).</li>
     </ul>
+    <p class="hint privacy"><a href="https://alperkilic06.github.io/twin-cups-play/gizlilik.html" target="_blank" rel="noopener" style="color:var(--ball)">Gizlilik politikası</a> <button class="x" id="privacyBtn" hidden>Reklam iznini değiştir</button></p>
     <button class="go ok" id="helpOk">Anladım, oynayalım</button>
   </div>
 </div>
@@ -781,7 +783,7 @@ const PRICES={
 };
 const AD_REWARD_PER_DAY=5,AD_INTERSTITIAL_EVERY=3,AD_SECONDS=5;
 const IN_TR=/^tr\b/i.test(navigator.language||'tr');
-const money=p=>IN_TR?p.try.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺':'$'+p.usd.toFixed(2);
+const money=(p,id)=>id&&rcProducts[NATIVE.productId(id)]?rcProducts[NATIVE.productId(id)].priceString:IN_TR?p.try.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺':'$'+p.usd.toFixed(2);
 const adSheet=document.getElementById('adSheet'),adTag=document.getElementById('adTag'),adHead=document.getElementById('adHead'),adBody=document.getElementById('adBody'),adBtns=document.getElementById('adBtns');
 // one small modal for both the demo purchase and the demo ad; resolves with the id of the button pressed
 function adModal(tag,head,body,btns,lockSec){return new Promise(res=>{adTag.textContent=tag;adHead.textContent=head;adBody.textContent=body;
@@ -789,11 +791,56 @@ function adModal(tag,head,body,btns,lockSec){return new Promise(res=>{adTag.text
   const main=adBtns.querySelector('button:not(.alt)'),label=main.textContent;let left=lockSec||0,iv=0;
   if(left){main.disabled=true;main.textContent=`${label} (${left})`;iv=setInterval(()=>{left--;if(left>0)main.textContent=`${label} (${left})`;else{clearInterval(iv);main.disabled=false;main.textContent=label}},1000)}
   adBtns.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;clearInterval(iv);adSheet.hidden=true;SFX.select();res(b.dataset.a)}})}
-const Store={
+const DemoStore={
   async buy(id){const p=PRICES[id];const what=id==='noads'?'Reklamları kaldır':`${p.n} Joker`;
-    return await adModal('Satın alma · demo',`${what} · ${money(p)}`,'Test sürümünde gerçek ödeme alınmaz. Uygulamada burada App Store / Google Play ödeme ekranı açılır.',[['ok','Satın al'],['no','Vazgeç',1]])==='ok'},
+    return await adModal('Satın alma · demo',`${what} · ${money(p,id)}`,'Test sürümünde gerçek ödeme alınmaz. Uygulamada burada App Store / Google Play ödeme ekranı açılır.',[['ok','Satın al'],['no','Vazgeç',1]])==='ok'},
   async rewarded(){return await adModal('Ödüllü reklam · demo','Reklam oynuyor…',`Burada ${AD_SECONDS} saniyelik bir reklam gösterilir. Sonuna kadar izlersen 1 Joker kazanırsın.`,[['ok','Ödülü al'],['no','Vazgeç',1]],AD_SECONDS)==='ok'},
   async interstitial(){await adModal('Reklam · demo','Reklam arası',`Her ${AD_INTERSTITIAL_EVERY} oyunda bir kısa reklam çıkar. Mağazadaki "Reklamları kaldır" ile kapanır.`,[['ok','Kapat']],3)}
+};
+/* real store and ads in the app (iOS + Android). Fill the keys after creating the accounts (docs/MAGAZA-YAYIN.md).
+   The AdMob ids below are Google's official TEST ads; replace them with your own before release.
+   With no RevenueCat key, or in a browser, the demo flows above are used. */
+const NATIVE={
+  revenuecat:{ios:'',android:''},            // RevenueCat public SDK keys (appl_..., goog_...)
+  noAdsEntitlement:'noads',                  // RevenueCat entitlement that the "twincups.noads" product unlocks
+  productId:id=>'twincups.'+id,              // store product ids: twincups.jokers3, twincups.jokers10, twincups.jokers25, twincups.noads
+  admob:{
+    rewarded:    {ios:'ca-app-pub-3940256099942544/1712485313',android:'ca-app-pub-3940256099942544/5224354917'},
+    interstitial:{ios:'ca-app-pub-3940256099942544/4411468910',android:'ca-app-pub-3940256099942544/1033173712'}
+  }
+};
+const Cap=window.Capacitor,IS_NATIVE=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform()),PLATFORM=IS_NATIVE?Cap.getPlatform():'web';
+const plugin=n=>{try{return (Cap.Plugins&&Cap.Plugins[n])||(Cap.registerPlugin&&Cap.registerPlugin(n))||null}catch(e){return null}};
+const RC=IS_NATIVE&&NATIVE.revenuecat[PLATFORM]?plugin('Purchases'):null;
+const AD=IS_NATIVE?plugin('AdMob'):null;
+let rcProducts={},adsReady=false,privacyOptions=false;
+function syncEntitlements(ci){try{if(ci&&ci.entitlements&&ci.entitlements.active&&ci.entitlements.active[NATIVE.noAdsEntitlement]&&!wallet.noAds){wallet.noAds=true;saveWallet()}}catch(e){}}
+async function nativeInit(){
+  if(RC){try{await RC.configure({apiKey:NATIVE.revenuecat[PLATFORM]});
+    const r=await RC.getProducts({productIdentifiers:Object.keys(PRICES).map(NATIVE.productId),type:'NON_SUBSCRIPTION'});
+    (r.products||[]).forEach(p=>rcProducts[p.identifier]=p);
+    const c=await RC.getCustomerInfo();syncEntitlements(c.customerInfo);if(!sheet.hidden)renderShop()}catch(e){console.warn('RevenueCat',e)}}
+  if(AD){try{
+    // GDPR/KVKK consent first (Google UMP), then Apple's tracking permission, then start ads
+    let ci=await AD.requestConsentInfo();
+    if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await AD.showConsentForm();
+    privacyOptions=ci.privacyOptionsRequirementStatus==='REQUIRED';renderPrivacy();
+    if(PLATFORM==='ios'){const t=await AD.trackingAuthorizationStatus();if(t.status==='notDetermined')await AD.requestTrackingAuthorization()}
+    if(ci.canRequestAds!==false){await AD.initialize({});adsReady=true}}catch(e){console.warn('AdMob',e)}}
+}
+const Store={
+  async buy(id){if(!RC)return DemoStore.buy(id);
+    const product=rcProducts[NATIVE.productId(id)];if(!product){toast('Mağazaya ulaşılamadı, sonra tekrar dene');return false}
+    try{const r=await RC.purchaseStoreProduct({product});syncEntitlements(r.customerInfo);return true}
+    catch(e){if(!(e&&(e.userCancelled||e.code==='1'||/cancel/i.test(e.message||''))))toast('Satın alma tamamlanamadı');return false}},
+  async restore(){if(!RC){toast('Geri yüklenecek satın alma yok');return}
+    try{const r=await RC.restorePurchases();syncEntitlements(r.customerInfo);toast(wallet.noAds?'Reklamsız sürüm geri yüklendi':'Geri yüklenecek satın alma yok');renderShop()}catch(e){toast('Geri yükleme yapılamadı')}},
+  async rewarded(){if(!AD)return DemoStore.rewarded();if(!adsReady){toast('Reklam şu an hazır değil');return false}
+    let got=false;const h=await AD.addListener('onRewardedVideoAdReward',()=>{got=true});
+    try{await AD.prepareRewardVideoAd({adId:NATIVE.admob.rewarded[PLATFORM]});await AD.showRewardVideoAd()}catch(e){toast('Reklam şu an hazır değil')}
+    finally{try{h.remove()}catch(e){}}return got},
+  async interstitial(){if(!AD)return DemoStore.interstitial();if(!adsReady)return;
+    try{await AD.prepareInterstitial({adId:NATIVE.admob.interstitial[PLATFORM]});await AD.showInterstitial()}catch(e){}}
 };
 const today_=()=>new Date().toISOString().slice(0,10);
 const adsLeft=()=>wallet.adDay===today_()?Math.max(0,AD_REWARD_PER_DAY-(wallet.adN||0)):AD_REWARD_PER_DAY;
@@ -815,8 +862,9 @@ function renderShop(){
   if(shopTab==='joker'){itemsEl.innerHTML=`<div class="item"><div class="jsw"><i class="card">J</i></div><b>Joker</b><small>Seçim sırasında bir topun yerini gösterir. Elinde: <b>${wallet.jokers||0}</b></small><button data-joker="1" ${wallet.coins<JOKER_PRICE?'disabled':''}><i class="coin"></i>${JOKER_PRICE}</button></div>`+
     `<div class="item"><div class="jsw" style="background:radial-gradient(circle,#ffb35c,#c4410f)"><span class="pk">▶</span></div><b>Reklam izle</b><small>Kısa bir reklam izle, 1 Joker kazan. Bugün kalan: <b>${adsLeft()}</b>/${AD_REWARD_PER_DAY}</small><button data-ad="1" ${adsLeft()?'':'disabled'}>${adsLeft()?'İzle, +1 Joker':'Yarın yine gel'}</button></div>`;return}
   if(shopTab==='pack'){itemsEl.innerHTML=['jokers3','jokers10','jokers25'].map(id=>{const p=PRICES[id];
-      return `<div class="item">${p.tag?`<i class="tag">${p.tag}</i>`:''}<div class="pk"><i class="card">J</i>×${p.n}</div><b>${p.n} Joker</b><button class="money" data-pack="${id}">${money(p)}</button></div>`}).join('')+
-    `<div class="item"><div class="pk" style="font-size:22px">🚫 Reklam</div><b>Reklamları kaldır</b><small>Oyun arası reklamlar bir daha çıkmaz. Ödüllü reklam isteğe bağlı kalır.</small>${wallet.noAds?'<button class="sel" disabled>Satın alındı</button>':`<button class="money" data-pack="noads">${money(PRICES.noads)}</button>`}</div>`;return}
+      return `<div class="item">${p.tag?`<i class="tag">${p.tag}</i>`:''}<div class="pk"><i class="card">J</i>×${p.n}</div><b>${p.n} Joker</b><button class="money" data-pack="${id}">${money(p,id)}</button></div>`}).join('')+
+    `<div class="item"><div class="pk" style="font-size:22px">🚫 Reklam</div><b>Reklamları kaldır</b><small>Oyun arası reklamlar bir daha çıkmaz. Ödüllü reklam isteğe bağlı kalır.</small>${wallet.noAds?'<button class="sel" disabled>Satın alındı</button>':`<button class="money" data-pack="noads">${money(PRICES.noads,'noads')}</button>`}</div>`+
+    `<p class="hint" style="grid-column:1/-1;text-align:center"><button class="x" data-restore="1">Satın alımları geri yükle</button></p>`;return}
   itemsEl.innerHTML=SKINS[shopTab].map(it=>{const own=wallet.owned.includes(it.id),on=wallet.sel[shopTab]===it.id;
     const btn=on?'<button class="sel" disabled>Seçili</button>':own?`<button data-sel="${it.id}">Seç</button>`:
       `<button data-buy="${it.id}" ${wallet.coins<it.price?'disabled':''}><i class="coin"></i>${it.price}</button>`;
@@ -828,6 +876,7 @@ function choose(id){wallet.sel[shopTab]=id;saveWallet();
   else{venue=0;applyTable()}
   renderShop();}
 itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;SFX.unlock();
+  if(b.dataset.restore){Store.restore();return}
   if(b.dataset.ad){watchAdForJoker();return}
   if(b.dataset.pack){buyPack(b.dataset.pack);return}
   if(b.dataset.joker){if(wallet.coins<JOKER_PRICE)return;wallet.coins-=JOKER_PRICE;wallet.jokers=(wallet.jokers||0)+1;saveWallet();renderCoins(true);SFX.win();haptic('notification',{type:'SUCCESS'});renderShop();return}
@@ -963,6 +1012,10 @@ function closeHelp(){helpSheet.hidden=true;try{localStorage.setItem('twinCupsHel
 document.getElementById('helpBtn').addEventListener('click',openHelp);
 document.getElementById('closeHelp').addEventListener('click',closeHelp);
 document.getElementById('helpOk').addEventListener('click',closeHelp);
+const privacyBtn=document.getElementById('privacyBtn');
+function renderPrivacy(){privacyBtn.hidden=!(AD&&privacyOptions)}
+privacyBtn.addEventListener('click',()=>{try{AD.showPrivacyOptionsForm()}catch(e){}});
+if(IS_NATIVE)document.documentElement.classList.add('native');
 helpSheet.addEventListener('click',e=>{if(e.target===helpSheet)closeHelp()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!helpSheet.hidden)closeHelp()});
 try{if(!localStorage.getItem('twinCupsHelpSeen'))openHelp()}catch(e){openHelp()}
@@ -975,7 +1028,7 @@ go.addEventListener('click',()=>{
   if(['idle','over','between'].includes(phase))round();
 });
 
-try{const m=localStorage.getItem('twinCupsMode');if(['classic','time','one','duel'].includes(m))gm=m}catch(e){}lives=gm==='one'?1:3;loadBest();renderModes();renderLives();renderCoins();renderDaily();applyTable();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
+try{const m=localStorage.getItem('twinCupsMode');if(['classic','time','one','duel'].includes(m))gm=m}catch(e){}lives=gm==='one'?1:3;loadBest();renderModes();renderLives();renderCoins();renderDaily();applyTable();build();resize();nativeInit();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
 }
 </script>
 
