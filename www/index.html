@@ -111,6 +111,12 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb .tm{color:var(--mute);text-align:right;font-size:14px}
 .lbmsg{color:var(--mute);font-size:15px;margin:8px 0}
+.modes{display:flex;background:#00000033;border-radius:14px;padding:4px;gap:4px}
+.modes button{flex:1;border:0;background:none;color:var(--mute);font:700 14px system-ui,sans-serif;height:38px;border-radius:10px;cursor:pointer;white-space:nowrap;padding:0 4px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.modes button:disabled{opacity:.5;cursor:default}
+.tleft{font:800 24px/1 "Baloo 2",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.tleft.low{color:#ff6b6b}
 .daily{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#1d6b4f,#14583f);border-radius:14px;padding:10px 10px 10px 14px}
 .daily div{flex:1;display:flex;flex-direction:column;min-width:0}
 .daily b{font:800 18px/1.1 "Baloo 2",system-ui,sans-serif}
@@ -133,7 +139,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <button class="ibtn" id="helpBtn" aria-label="Nasıl oynanır?" title="Nasıl oynanır?"><span>?</span></button>
     </div></div>
     <div class="stats">
-      <div class="stat"><div class="lives" id="lives"></div><span>can</span></div>
+      <div class="stat"><div class="lives" id="lives"></div><span id="livesLbl">can</span></div>
       <div class="stat"><b id="lvl">1</b><span>seviye</span></div>
       <div class="stat"><b id="score">0</b><span>puan</span></div>
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
@@ -145,6 +151,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
     <button class="go" id="go">Başla</button>
   </div>
+  <div class="modes" id="modes" role="group" aria-label="Oyun modu"><button data-m="classic" aria-pressed="true">Klasik</button><button data-m="time" aria-pressed="false">60 saniye</button><button data-m="one" aria-pressed="false">Tek can</button><button data-m="duel" aria-pressed="false">Düello</button></div>
   <div class="daily" id="dailyBox"><div><b>Günlük meydan okuma</b><span id="dailyInfo">5 tur, bugün herkes aynı karıştırmayı oynuyor</span></div><button class="lbbtn" id="lbBtn" aria-label="Bugünün sıralaması">Sıralama</button><button id="dailyBtn">Oyna</button></div>
 </div>
 
@@ -178,6 +185,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <li>Her seviyede karıştırma uzar ve hızlanır.</li>
       <li>5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir.</li>
       <li>9. seviyeden sonra iki sıra komple yer değiştirebilir.</li>
+    </ul>
+    <h3>Oyun modları</h3>
+    <ul>
+      <li><b>Klasik</b>: 3 can, kazandıkça zorlaşır.</li>
+      <li><b>60 saniye</b>: süre bitene kadar olabildiğince çok puan topla. Can yok, turlar kendiliğinden başlar.</li>
+      <li><b>Tek can</b>: tek hata oyunu bitirir, puanlar ×1.5.</li>
+      <li><b>Düello</b>: aynı telefonda iki kişi sırayla 5'er tur oynar. İkinize de aynı karıştırmalar gelir, puanı yüksek olan kazanır.</li>
     </ul>
     <h3>Jeton, mağaza ve günlük meydan okuma</h3>
     <ul>
@@ -433,11 +447,27 @@ function ringIn(c,col){c.m.ring.visible=true;c.m.ring.material.color.set(col);re
 function dolly(to,d){if(calm){zoom=to;setCam();return Promise.resolve()}const z0=zoom;return tween(d,t=>{zoom=z0+(to-z0)*t;setCam()})}
 
 /* ---------- game ---------- */
-function renderLives(){livesEl.innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':'off'}"></i>`).join('')}
+function renderLives(){
+  if(gm==='time'&&mode!=='daily'){livesEl.innerHTML=`<b class="tleft${timeLeft<=10?' low':''}">${timeLeft}</b>`;livesLbl.textContent='saniye';return}
+  if(gm==='duel'&&mode!=='daily'){livesEl.innerHTML=`<b class="tleft">${duel?duel.turn+1:1}.</b>`;livesLbl.textContent='oyuncu';return}
+  livesLbl.textContent='can';const max=gm==='one'?1:3;livesEl.innerHTML=Array.from({length:max},(_,i)=>`<i class="${i<lives?'':'off'}"></i>`).join('')}
 
 function clearCups(){cups.forEach(c=>scene.remove(c.m.g,c.m.ring,c.m.ball));cups=[]}
 // randomness for cup layout and shuffles; the daily challenge swaps in a seeded generator so everyone gets the same rounds
 let rnd=Math.random,gameToken=0;
+/* game modes: classic (3 lives), time (60 s, no lives), one (1 life, ×1.5 points), duel (2 players, same shuffles, 5 rounds each) */
+let gm='classic',timeLeft=60,timeUp=false,timerT=0,duel=null;
+const BEST_KEY={classic:'ciftBardakBest',time:'twinCupsBestTime',one:'twinCupsBestOne'};
+const livesLbl=document.getElementById('livesLbl'),modesEl=document.getElementById('modes');
+function loadBest(){best=0;try{best=BEST_KEY[gm]?+localStorage.getItem(BEST_KEY[gm])||0:0}catch(e){}bestEl.textContent=gm==='duel'?'–':best}
+function saveBest(){if(gm==='duel'||score<=best)return;best=score;bestEl.textContent=best;try{localStorage.setItem(BEST_KEY[gm],best)}catch(e){}}
+function stopTimer(){clearInterval(timerT);timerT=0}
+function startTimer(){stopTimer();timeLeft=60;timeUp=false;renderLives();
+  timerT=setInterval(()=>{if(gm!=='time'||!['show','shuffle','pick','joker','reveal','between'].includes(phase))return;
+    timeLeft=Math.max(0,timeLeft-1);renderLives();if(timeLeft<=5&&timeLeft>0)SFX.select();
+    if(timeLeft===0){timeUp=true;stopTimer();if(phase==='between')gameOver('Süre doldu!')}},1000)}
+function gameOver(head){stopTimer();phase='over';SFX.over();renderDaily();
+  setStatus(`Oyun bitti · ${score} puan`,(head||'')+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false}
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
   return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);const t=(h^=h>>>16)>>>0;return t/4294967296}}
 function build(){
@@ -479,12 +509,13 @@ async function shuffle(){const tk=gameToken;
 async function round(){const tk=gameToken;
   endReplayView();
   phase='show';go.disabled=true;shopBtn.disabled=true;dailyBtn.disabled=true;picks=[];replayBtn.hidden=true;
-  rnd=mode==='daily'?seeded('twin-cups-'+today()+'-'+dailyRound):Math.random;
+  rnd=mode==='daily'?seeded('twin-cups-'+today()+'-'+dailyRound):gm==='duel'?seeded('duel-'+duel.seed+'-'+duel.rnd):Math.random;
+  if(gm==='duel')scoreEl.textContent=duel.sc[duel.turn];
   // old cups pop away
   if(cups.length){cups.forEach(c=>c.m.ring.visible=false);await stagger(cups,50,c=>tween(280,t=>{c.m.g.scale.setScalar(CUPS*(1-t));c.m.ball.scale.setScalar(1-t)},E.inBack))}if(tk!==gameToken)return;
   build();lvlEl.textContent=level;
   cups.forEach(c=>c.m.g.scale.setScalar(0));
-  setStatus(mode==='daily'?`Günlük tur ${dailyRound+1}/${DAILY_LEVELS.length}`:`Seviye ${level}`,'Topların yerine iyi bak.');
+  setStatus(mode==='daily'?`Günlük tur ${dailyRound+1}/${DAILY_LEVELS.length}`:gm==='duel'?`${duel.turn+1}. Oyuncu · Tur ${duel.rnd+1}/${DUEL_ROUNDS}`:`Seviye ${level}`,'Topların yerine iyi bak.');
   await stagger(cups,70,c=>{SFX.pop();return tween(420,t=>c.m.g.scale.setScalar(CUPS*t),E.outBack)});if(tk!==gameToken)return;
   await wait(250);if(tk!==gameToken)return;
   const balls=cups.filter(c=>c.ball);
@@ -533,24 +564,49 @@ async function pick(c){const tk=gameToken;
   if(missed.length){await wait(250);await Promise.all(missed.map(x=>{ringIn(x,0xffd23f);return openCup(x)}))}if(tk!==gameToken)return;
   const hits=picks.filter(p=>p.ball).length;let gained=0,note='';
   if(mode==='daily'){dailyResult(hits);return}
-  if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;if(mode==='normal'&&level%10===0){wallet.jokers=(wallet.jokers||0)+1;saveWallet();note+=' · +1 Joker!';setTimeout(()=>popup('+1 Joker'),900)}confetti();SFX.win()}
-  else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);lives-=2-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
+  if(gm==='duel'){duelResult(hits,fast,L);return}
+  if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;if(mode==='normal'&&gm!=='duel'&&level%10===0){wallet.jokers=(wallet.jokers||0)+1;saveWallet();note+=' · +1 Joker!';setTimeout(()=>popup('+1 Joker'),900)}confetti();SFX.win()}
+  else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);if(gm!=='time')lives-=2-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
+  if(gm==='one'&&gained){gained=Math.round(gained*1.5);note+=(note?' · ':'')+'Tek can ×1.5'}
   // coins: the shop currency
   const coinsWon=hits===2?10+2*(level-1)+(fast?5:0):hits*3;
   if(coinsWon){wallet.coins+=coinsWon;saveWallet();renderCoins(true);note+=(note?' · ':'')+`+${coinsWon} jeton`}
   if(gained)popup('+'+gained);
-  countUp(score,score+gained);score+=gained;renderLives();
-  if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
+  countUp(score,score+gained);score+=gained;renderLives();saveBest();
   const head=hits===2?`İkisi de doğru! +${gained}`:hits===1?`Biri doğru. +${gained}`:'İkisi de kaçtı.';
   if(hits<2)replayBtn.hidden=false;
-  if(lives<=0){phase='over';SFX.over();renderDaily();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false;return}
-  setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=false;
+  if(lives<=0||(gm==='time'&&timeUp)){gameOver(gm==='time'?'Süre doldu! '+head:head);return}
+  setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=gm==='time';
+  if(gm==='time'){const t=gameToken;setTimeout(()=>{if(t===gameToken&&phase==='between'&&gm==='time')round()},1300)}
+}
+
+/* duel: two players on one phone take turns; both get the same shuffle at the same level */
+const DUEL_ROUNDS=5;
+function duelStart(){duel={turn:0,rnd:0,sc:[0,0],seed:Date.now()};level=1;score=0;scoreEl.textContent=0;renderLives()}
+function duelLine(){return `1. Oyuncu ${duel.sc[0]} · 2. Oyuncu ${duel.sc[1]}`}
+function duelResult(hits,fast,L){
+  const gained=hits===2?Math.round(100*L.mult)+(fast?25:0):hits===1?Math.round(30*L.mult):0;
+  const who=duel.turn;duel.sc[who]+=gained;if(gained)popup('+'+gained);
+  if(hits===2){confetti();SFX.win();haptic('notification',{type:'SUCCESS'})}else{(hits?SFX.half:SFX.miss)();haptic('notification',{type:hits?'WARNING':'ERROR'});replayBtn.hidden=false}
+  scoreEl.textContent=duel.sc[who];
+  const head=`${who+1}. Oyuncu: `+(hits===2?`ikisi de doğru! +${gained}`:hits===1?`biri doğru. +${gained}`:'ikisi de kaçtı.');
+  if(who===1)duel.rnd++;duel.turn=1-who;
+  if(duel.rnd>=DUEL_ROUNDS){const [a,b]=duel.sc,w=a===b?'Berabere!':`Kazanan: ${a>b?1:2}. Oyuncu!`;
+    phase='over';if(a!==b)confetti();SFX.win();setStatus(w,`${duelLine()} · Yeniden oynamak için Başla.`);go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false;renderDaily();return}
+  level=1+duel.rnd*2;renderLives();scoreEl.textContent=duel.sc[duel.turn];
+  setStatus(head,`${duelLine()} · Telefonu ${duel.turn+1}. Oyuncuya ver.`);phase='between';go.textContent=`${duel.turn+1}. Oyuncu başla`;go.disabled=false;shopBtn.disabled=true;
 }
 
 /* ✕ on the board: leave the current game and go back to the start screen */
 const quitBtn=document.getElementById('quitBtn');
+modesEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!['idle','over'].includes(phase))return;
+  gm=b.dataset.m;try{localStorage.setItem('twinCupsMode',gm)}catch(e){}SFX.unlock();SFX.select();renderModes();
+  lives=gm==='one'?1:3;timeLeft=60;duel=null;score=0;scoreEl.textContent=0;loadBest();renderLives();
+  setStatus({classic:'Klasik',time:'60 saniye',one:'Tek can',duel:'Düello'}[gm],{classic:'3 can, kazandıkça zorlaşır.',time:'60 saniyede olabildiğince çok puan topla. Can yok, turlar kendiliğinden başlar.',one:'Tek hata oyunu bitirir ama puanlar ×1.5.',duel:'Aynı telefonda iki kişi sırayla oynar. İkinize de aynı karıştırmalar, 5\'er tur.'}[gm]);
+  if(phase==='over'){phase='idle';go.textContent='Başla'}});
+function renderModes(){[...modesEl.children].forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.m===gm));b.disabled=!['idle','over'].includes(phase)})}
 const inGame=()=>['show','shuffle','pick','joker','reveal','between'].includes(phase);
-function renderQuit(){const g=mode==='normal'&&inGame();quitBtn.setAttribute('aria-label',g?'Oyundan çık':'Uygulamadan çık');quitBtn.title=quitBtn.getAttribute('aria-label');
+function renderQuit(){renderModes();const g=mode==='normal'&&inGame();quitBtn.setAttribute('aria-label',g?'Oyundan çık':'Uygulamadan çık');quitBtn.title=quitBtn.getAttribute('aria-label');
 }
 setInterval(renderQuit,200);
 // during a game: back to the start screen. On the start screen: close the app where the platform allows it.
@@ -561,10 +617,10 @@ quitBtn.addEventListener('click',()=>{
   if(A&&C.getPlatform&&C.getPlatform()==='android'){A.exitApp();return}
   toast(C&&C.isNativePlatform&&C.isNativePlatform()?'Çıkmak için ekranın altından yukarı kaydır':'Çıkmak için sekmeyi kapat')});
 function quitGame(){
-  if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
-  gameToken++;finishTweens();zoom=1;setCam();slowEl.hidden=true;
+  saveBest();
+  gameToken++;finishTweens();zoom=1;setCam();slowEl.hidden=true;stopTimer();timeLeft=60;duel=null;
   endReplayView();phase='idle';mode='normal';picks=[];score=0;lives=3;streak=0;wins=0;level=1;
-  scoreEl.textContent=0;lvlEl.textContent=1;renderLives();replayBtn.hidden=true;jokerBtn.hidden=true;
+  lives=gm==='one'?1:3;scoreEl.textContent=0;lvlEl.textContent=1;renderLives();replayBtn.hidden=true;jokerBtn.hidden=true;
   rnd=Math.random;build();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
   go.textContent='Başla';go.disabled=false;shopBtn.disabled=false;renderDaily();
   setStatus('İki topu takip et','Üst sıradaki ve alt sıradaki top aynı anda karışacak.');SFX.select();
@@ -575,7 +631,7 @@ const replayBtn=document.getElementById('replay'),slowEl=document.getElementById
 /* joker: during the pick phase, briefly lifts the cup hiding one ball (the row you have not picked yet) */
 const JOKER_PRICE=3000,jokerBtn=document.getElementById('jokerBtn'),jokerN=document.getElementById('jokerN');
 let jokerUsed=false;
-function renderJoker(){jokerN.textContent=wallet.jokers||0;jokerBtn.hidden=!(phase==='pick'&&mode==='normal'&&!jokerUsed&&(wallet.jokers||0)>0&&picks.length<2)}
+function renderJoker(){jokerN.textContent=wallet.jokers||0;jokerBtn.hidden=!(phase==='pick'&&mode==='normal'&&gm!=='duel'&&!jokerUsed&&(wallet.jokers||0)>0&&picks.length<2)}
 jokerBtn.addEventListener('click',async()=>{
   if(phase!=='pick'||jokerUsed||!(wallet.jokers>0))return;
   jokerUsed=true;wallet.jokers--;saveWallet();jokerBtn.hidden=true;phase='joker';const t0=performance.now();const tk=gameToken;
@@ -793,11 +849,12 @@ try{if(!localStorage.getItem('twinCupsHelpSeen'))openHelp()}catch(e){openHelp()}
 go.addEventListener('click',()=>{
   SFX.unlock();
   if(mode==='daily'&&phase==='between'){dailyRound++;level=DAILY_LEVELS[dailyRound];round();return}
-  if(phase==='idle'||phase==='over'){score=0;lives=3;streak=0;wins=0;level=1;scoreEl.textContent=0;lvlEl.textContent=1;renderLives()}
+  if(phase==='idle'||phase==='over'){score=0;lives=gm==='one'?1:3;streak=0;wins=0;level=1;scoreEl.textContent=0;lvlEl.textContent=1;loadBest();
+    if(gm==='duel')duelStart();if(gm==='time')startTimer();else stopTimer();renderLives()}
   if(['idle','over','between'].includes(phase))round();
 });
 
-renderLives();renderCoins();renderDaily();applyTable();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
+try{const m=localStorage.getItem('twinCupsMode');if(['classic','time','one','duel'].includes(m))gm=m}catch(e){}lives=gm==='one'?1:3;loadBest();renderModes();renderLives();renderCoins();renderDaily();applyTable();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
 }
 </script>
 

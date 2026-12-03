@@ -18,6 +18,17 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 
 Kurallar oyunun ana ekranında değil, başlığın yanındaki **?** düğmesiyle açılan "Nasıl oynanır?" ekranında. Bu ekran ilk açılışta bir kez kendiliğinden gösterilir.
 
+## Oyun modları
+
+Başla düğmesinin altındaki seçiciden:
+
+- **Klasik**: 3 can, kazandıkça zorlaşır.
+- **60 saniye**: süre bitene kadar puan topla; can yok, turlar kendiliğinden başlar. Süre seçimde biterse tur tamamlanır, sonra oyun biter.
+- **Tek can**: ilk kaçırılan topta oyun biter; puanlar ×1.5.
+- **Düello**: aynı telefonda iki oyuncu sırayla 5'er tur. Her tur çiftinde iki oyuncuya da aynı seviye ve aynı karıştırma (tohumlu) gelir; jeton ve joker yok.
+
+Her modun en iyi skoru ayrı saklanır; seçili mod hatırlanır.
+
 ## Jeton ve mağaza
 
 - İki topu bilince 10 jeton + seviye başına 2 jeton, tek top 3 jeton, 3 saniye altı seçimde +5.
