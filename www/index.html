@@ -90,6 +90,19 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .item button{border:0;width:100%;height:38px;border-radius:10px;font:700 14px system-ui,sans-serif;cursor:pointer;background:var(--ball);color:#2a2000;display:flex;align-items:center;justify-content:center;gap:5px}
 .item button.sel{background:#ffffff26;color:var(--ink)}
 .item button:disabled{background:#ffffff14;color:var(--mute);cursor:default}
+.item small{color:var(--mute);font-size:13px}
+.item i.tag{font-style:normal;background:#ff5f7a;color:#fff;font:800 11px system-ui,sans-serif;padding:2px 7px;border-radius:6px;margin-top:-4px}
+.item button.money{background:#7fe7a0;color:#05301a}
+.pk{font:800 28px/1 "Baloo 2",system-ui,sans-serif;display:flex;align-items:center;gap:6px}
+.adsheet{position:fixed;inset:0;z-index:20;background:#000d;display:grid;place-items:center;padding:16px}
+.adbox{background:linear-gradient(160deg,#2b1a52,#0e3a5c);border-radius:20px;width:100%;max-width:380px;padding:20px 18px;text-align:center;box-shadow:0 10px 40px #000a}
+.adbox small{display:inline-block;background:#ffffff22;border-radius:6px;padding:2px 8px;font:700 12px system-ui,sans-serif;color:#fff}
+.adbox h2{font:800 24px/1.2 "Baloo 2",system-ui,sans-serif;margin:12px 0 6px}
+.adbox p{color:#d6e2f0;margin:0 0 16px;font-size:15px}
+.adbtns{display:flex;gap:8px;justify-content:center}
+.adbtns button{border:0;height:46px;padding:0 18px;border-radius:12px;font:800 16px "Baloo 2",system-ui,sans-serif;cursor:pointer;background:var(--ball);color:#2a2000}
+.adbtns button.alt{background:#ffffff22;color:#fff}
+.adbtns button:disabled{background:#ffffff14;color:#9ab;cursor:default}
 .hint{font-size:13px;color:var(--mute);margin:12px 0 0}
 
 .seg{display:flex;background:#00000033;border-radius:14px;padding:4px;gap:2px}
@@ -159,11 +172,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div class="sheet" id="sheet" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
     <div class="phead"><h2 id="shopTitle">Mağaza</h2><span class="wallet"><i class="coin"></i><span id="coins2">0</span></span><button class="x" id="closeShop">Kapat</button></div>
-    <div class="tabs" id="tabs"><button data-t="cup" aria-pressed="true">Bardak</button><button data-t="ball" aria-pressed="false">Top</button><button data-t="table" aria-pressed="false">Masa</button><button data-t="joker" aria-pressed="false">Joker</button></div>
+    <div class="tabs" id="tabs"><button data-t="cup" aria-pressed="true">Bardak</button><button data-t="ball" aria-pressed="false">Top</button><button data-t="table" aria-pressed="false">Masa</button><button data-t="joker" aria-pressed="false">Joker</button><button data-t="pack" aria-pressed="false">Paket</button></div>
     <div class="items" id="items"></div>
-    <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5. Her 10. seviyede 1 Joker hediye.</p>
+    <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5. Her 10. seviyede 1 Joker hediye. Test sürümünde Paket ve reklamlar demodur, ödeme alınmaz.</p>
   </div>
 </div>
+<div class="adsheet" id="adSheet" hidden><div class="adbox" role="dialog" aria-modal="true" aria-labelledby="adHead"><small id="adTag">Reklam · demo</small><h2 id="adHead"></h2><p id="adBody"></p><div class="adbtns" id="adBtns"></div></div></div>
 <div class="sheet" id="helpSheet" hidden>
   <div class="panel howto" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="phead"><h2 id="helpTitle">Nasıl oynanır?</h2><button class="x" id="closeHelp">Kapat</button></div>
@@ -199,6 +213,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h3>Jeton, mağaza ve günlük meydan okuma</h3>
     <ul>
       <li><b>Joker</b>: seçim sırasında ekranda mor Joker düğmesi çıkar, basınca bir topun yerini kısa süre gösterir. Her turda en fazla bir kez kullanılır. Her 10. seviyede 1 Joker hediye edilir, mağazadan 3000 jetona da alınabilir. Günlük meydan okumada kullanılamaz.</li>
+      <li>Joker almanın başka yolları: mağazada <b>Reklam izle</b> (günde 5 kez, 1 Joker) ya da <b>Paket</b> sekmesinden Joker paketleri. Aynı sekmede <b>Reklamları kaldır</b> da var. Test sürümünde ödeme alınmaz, reklamlar temsilîdir.</li>
       <li>Kazandıkça jeton toplarsın. <b>Mağaza</b>'dan yeni bardak, top ve masa görünümleri alabilirsin.</li>
       <li><b>Günlük meydan okuma</b>: her gün 5 tur, o gün herkes aynı karıştırmaları oynar. Günde bir deneme hakkın var, sonucun <b>Sıralama</b>'da görünür.</li>
     </ul>
@@ -516,7 +531,7 @@ function startTimer(){stopTimer();timeLeft=60;timeUp=false;renderLives();
   timerT=setInterval(()=>{if(gm!=='time'||!['show','shuffle','pick','joker','reveal','between'].includes(phase))return;
     timeLeft=Math.max(0,timeLeft-1);renderLives();if(timeLeft<=5&&timeLeft>0)SFX.select();
     if(timeLeft===0){timeUp=true;stopTimer();if(phase==='between')gameOver('Süre doldu!')}},1000)}
-function gameOver(head){stopTimer();phase='over';SFX.over();renderDaily();
+function gameOver(head){stopTimer();phase='over';SFX.over();renderDaily();maybeInterstitial();
   setStatus(`Oyun bitti · ${score} puan`,(head||'')+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false}
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
   return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);const t=(h^=h>>>16)>>>0;return t/4294967296}}
@@ -747,13 +762,55 @@ async function replay(){
 }
 replayBtn.addEventListener('click',()=>{SFX.unlock();replay()});
 
+/* revenue: real-money joker packs, a rewarded ad for a joker, and a no-ads purchase.
+   Prices live here and are easy to change. In the shipped app the store's own localized price string
+   (RevenueCat / StoreKit / Play Billing) replaces these labels; Apple and Google set the final TL amount by tier.
+   The web build has no real payments or ads: Store.* below run demo flows. On the app side these three
+   functions are where RevenueCat (purchases) and AdMob (rewarded + interstitial) get called. */
+const PRICES={
+  jokers3: {n:3, try:34.99, usd:0.99},
+  jokers10:{n:10,try:99.99, usd:2.99,tag:'En çok tercih'},
+  jokers25:{n:25,try:199.99,usd:5.99,tag:'En avantajlı'},
+  noads:   {try:99.99,usd:2.99}
+};
+const AD_REWARD_PER_DAY=5,AD_INTERSTITIAL_EVERY=3,AD_SECONDS=5;
+const IN_TR=/^tr\b/i.test(navigator.language||'tr');
+const money=p=>IN_TR?p.try.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺':'$'+p.usd.toFixed(2);
+const adSheet=document.getElementById('adSheet'),adTag=document.getElementById('adTag'),adHead=document.getElementById('adHead'),adBody=document.getElementById('adBody'),adBtns=document.getElementById('adBtns');
+// one small modal for both the demo purchase and the demo ad; resolves with the id of the button pressed
+function adModal(tag,head,body,btns,lockSec){return new Promise(res=>{adTag.textContent=tag;adHead.textContent=head;adBody.textContent=body;
+  adBtns.innerHTML=btns.map(([id,t,alt])=>`<button data-a="${id}"${alt?' class="alt"':''}>${t}</button>`).join('');adSheet.hidden=false;
+  const main=adBtns.querySelector('button:not(.alt)'),label=main.textContent;let left=lockSec||0,iv=0;
+  if(left){main.disabled=true;main.textContent=`${label} (${left})`;iv=setInterval(()=>{left--;if(left>0)main.textContent=`${label} (${left})`;else{clearInterval(iv);main.disabled=false;main.textContent=label}},1000)}
+  adBtns.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;clearInterval(iv);adSheet.hidden=true;SFX.select();res(b.dataset.a)}})}
+const Store={
+  async buy(id){const p=PRICES[id];const what=id==='noads'?'Reklamları kaldır':`${p.n} Joker`;
+    return await adModal('Satın alma · demo',`${what} · ${money(p)}`,'Test sürümünde gerçek ödeme alınmaz. Uygulamada burada App Store / Google Play ödeme ekranı açılır.',[['ok','Satın al'],['no','Vazgeç',1]])==='ok'},
+  async rewarded(){return await adModal('Ödüllü reklam · demo','Reklam oynuyor…',`Burada ${AD_SECONDS} saniyelik bir reklam gösterilir. Sonuna kadar izlersen 1 Joker kazanırsın.`,[['ok','Ödülü al'],['no','Vazgeç',1]],AD_SECONDS)==='ok'},
+  async interstitial(){await adModal('Reklam · demo','Reklam arası',`Her ${AD_INTERSTITIAL_EVERY} oyunda bir kısa reklam çıkar. Mağazadaki "Reklamları kaldır" ile kapanır.`,[['ok','Kapat']],3)}
+};
+const today_=()=>new Date().toISOString().slice(0,10);
+const adsLeft=()=>wallet.adDay===today_()?Math.max(0,AD_REWARD_PER_DAY-(wallet.adN||0)):AD_REWARD_PER_DAY;
+function grantJokers(n){wallet.jokers=(wallet.jokers||0)+n;saveWallet();SFX.win();haptic('notification',{type:'SUCCESS'});popup(`+${n} Joker`);renderJoker();renderShop()}
+async function watchAdForJoker(){if(!adsLeft())return;if(!await Store.rewarded())return;
+  if(wallet.adDay!==today_()){wallet.adDay=today_();wallet.adN=0}wallet.adN++;grantJokers(1)}
+async function buyPack(id){if(id==='noads'&&wallet.noAds)return;if(!await Store.buy(id))return;
+  if(id==='noads'){wallet.noAds=true;saveWallet();SFX.win();popup('Reklamsız!');renderShop()}else grantJokers(PRICES[id].n)}
+// a short ad after every few finished games, unless ads were removed
+function maybeInterstitial(){if(wallet.noAds||mode!=='normal')return;wallet.games=(wallet.games||0)+1;saveWallet();
+  if(wallet.games%AD_INTERSTITIAL_EVERY===0)setTimeout(()=>{if(phase==='over')Store.interstitial()},1500)}
+
 /* coins and shop */
 const shopBtn=document.getElementById('shopBtn'),sheet=document.getElementById('sheet'),itemsEl=document.getElementById('items'),tabsEl=document.getElementById('tabs');
 let shopTab='cup';
 function renderCoins(bump){['coins','coins2'].forEach(id=>{const el=document.getElementById(id);el.textContent=wallet.coins;if(bump)el.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:450,easing:'ease-out'})})}
 function renderShop(){
   [...tabsEl.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===shopTab)));
-  if(shopTab==='joker'){itemsEl.innerHTML=`<div class="item"><div class="jsw"><i class="card">J</i></div><b>Joker</b><small>Seçim sırasında bir topun yerini gösterir. Elinde: <b>${wallet.jokers||0}</b></small><button data-joker="1" ${wallet.coins<JOKER_PRICE?'disabled':''}><i class="coin"></i>${JOKER_PRICE}</button></div>`;return}
+  if(shopTab==='joker'){itemsEl.innerHTML=`<div class="item"><div class="jsw"><i class="card">J</i></div><b>Joker</b><small>Seçim sırasında bir topun yerini gösterir. Elinde: <b>${wallet.jokers||0}</b></small><button data-joker="1" ${wallet.coins<JOKER_PRICE?'disabled':''}><i class="coin"></i>${JOKER_PRICE}</button></div>`+
+    `<div class="item"><div class="jsw" style="background:radial-gradient(circle,#ffb35c,#c4410f)"><span class="pk">▶</span></div><b>Reklam izle</b><small>Kısa bir reklam izle, 1 Joker kazan. Bugün kalan: <b>${adsLeft()}</b>/${AD_REWARD_PER_DAY}</small><button data-ad="1" ${adsLeft()?'':'disabled'}>${adsLeft()?'İzle, +1 Joker':'Yarın yine gel'}</button></div>`;return}
+  if(shopTab==='pack'){itemsEl.innerHTML=['jokers3','jokers10','jokers25'].map(id=>{const p=PRICES[id];
+      return `<div class="item">${p.tag?`<i class="tag">${p.tag}</i>`:''}<div class="pk"><i class="card">J</i>×${p.n}</div><b>${p.n} Joker</b><button class="money" data-pack="${id}">${money(p)}</button></div>`}).join('')+
+    `<div class="item"><div class="pk" style="font-size:22px">🚫 Reklam</div><b>Reklamları kaldır</b><small>Oyun arası reklamlar bir daha çıkmaz. Ödüllü reklam isteğe bağlı kalır.</small>${wallet.noAds?'<button class="sel" disabled>Satın alındı</button>':`<button class="money" data-pack="noads">${money(PRICES.noads)}</button>`}</div>`;return}
   itemsEl.innerHTML=SKINS[shopTab].map(it=>{const own=wallet.owned.includes(it.id),on=wallet.sel[shopTab]===it.id;
     const btn=on?'<button class="sel" disabled>Seçili</button>':own?`<button data-sel="${it.id}">Seç</button>`:
       `<button data-buy="${it.id}" ${wallet.coins<it.price?'disabled':''}><i class="coin"></i>${it.price}</button>`;
@@ -765,6 +822,8 @@ function choose(id){wallet.sel[shopTab]=id;saveWallet();
   else{venue=0;applyTable()}
   renderShop();}
 itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;SFX.unlock();
+  if(b.dataset.ad){watchAdForJoker();return}
+  if(b.dataset.pack){buyPack(b.dataset.pack);return}
   if(b.dataset.joker){if(wallet.coins<JOKER_PRICE)return;wallet.coins-=JOKER_PRICE;wallet.jokers=(wallet.jokers||0)+1;saveWallet();renderCoins(true);SFX.win();haptic('notification',{type:'SUCCESS'});renderShop();return}
   if(b.dataset.buy){const it=SKINS[shopTab].find(x=>x.id===b.dataset.buy);if(!it||wallet.coins<it.price)return;
     wallet.coins-=it.price;wallet.owned.push(it.id);renderCoins(true);SFX.win();haptic('notification',{type:'SUCCESS'});choose(it.id)}
@@ -774,7 +833,7 @@ shopBtn.addEventListener('click',()=>{if(!['idle','between','over'].includes(pha
 function closeShop(){sheet.hidden=true}
 document.getElementById('closeShop').addEventListener('click',closeShop);
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeShop()});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeShop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&adSheet.hidden)closeShop()});
 
 /* HUD effects */
 function countUp(a,b){if(a===b){scoreEl.textContent=b;return}tween(600,t=>{scoreEl.textContent=Math.round(a+(b-a)*t)},E.io)}

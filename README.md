@@ -104,3 +104,22 @@ npm run ios
 2. Uygulama ikonu ve açılış ekranı (`@capacitor/assets` ile tek görselden üretilebilir).
 3. Arka plan müziği, skor tablosu.
 4. TestFlight ve Google Play iç test kanalı.
+
+## Gelir modeli (web'de demo)
+
+Mağazada iki yeni şey var: **Joker** sekmesinde "Reklam izle" (günde 5 kez, her biri 1 Joker) ve yeni **Paket** sekmesi (Joker paketleri ve "Reklamları kaldır"). Normal oyunda her 3 oyun sonunda kısa bir oyun arası reklamı çıkar; "Reklamları kaldır" bunu kapatır, ödüllü reklam isteğe bağlı kalır.
+
+Web test sayfasında gerçek ödeme ve gerçek reklam yoktur; satın alma ve reklam ekranları demodur.
+
+Önerilen fiyatlar (`www/index.html` içinde `PRICES`, kolayca değiştirilir):
+
+| Ürün | TL | USD |
+|---|---|---|
+| 3 Joker | 34,99 ₺ | $0.99 |
+| 10 Joker (En çok tercih) | 99,99 ₺ | $2.99 |
+| 25 Joker (En avantajlı) | 199,99 ₺ | $5.99 |
+| Reklamları kaldır | 99,99 ₺ | $2.99 |
+
+Ayarlar: `AD_REWARD_PER_DAY` (5), `AD_INTERSTITIAL_EVERY` (3), `AD_SECONDS` (5). Fiyat etiketi telefon dili Türkçeyse TL, değilse USD gösterir.
+
+Uygulama tarafında sıradaki adım: `Store.buy`, `Store.rewarded` ve `Store.interstitial` fonksiyonlarını gerçek SDK'lara bağlamak (satın alma için RevenueCat ile StoreKit / Google Play Billing, reklam için AdMob). Gerçek uygulamada fiyat etiketi mağazanın kendi yerel fiyatından alınmalı; Apple ve Google TL fiyatını kademelerle belirler ve kur değişince güncelleyebilir.
