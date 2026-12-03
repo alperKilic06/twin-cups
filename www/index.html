@@ -179,7 +179,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </ul>
     <h3>Jeton, mağaza ve günlük meydan okuma</h3>
     <ul>
-      <li><b>Joker</b>: seçim sırasında ekranda mor Joker düğmesi çıkar, basınca bir topun yerini kısa süre gösterir. Her turda en fazla bir kez kullanılır. Her 10. seviyede 1 Joker hediye edilir, mağazadan 300 jetona da alınabilir. Günlük meydan okumada kullanılamaz.</li>
+      <li><b>Joker</b>: seçim sırasında ekranda mor Joker düğmesi çıkar, basınca bir topun yerini kısa süre gösterir. Her turda en fazla bir kez kullanılır. Her 10. seviyede 1 Joker hediye edilir, mağazadan 3000 jetona da alınabilir. Günlük meydan okumada kullanılamaz.</li>
       <li>Kazandıkça jeton toplarsın. <b>Mağaza</b>'dan yeni bardak, top ve masa görünümleri alabilirsin.</li>
       <li><b>Günlük meydan okuma</b>: her gün 5 tur, o gün herkes aynı karıştırmaları oynar. Günde bir deneme hakkın var, sonucun <b>Sıralama</b>'da görünür.</li>
     </ul>
@@ -547,7 +547,7 @@ async function pick(c){
 /* slow-motion replay of the last shuffle */
 const replayBtn=document.getElementById('replay'),slowEl=document.getElementById('slow');
 /* joker: during the pick phase, briefly lifts the cup hiding one ball (the row you have not picked yet) */
-const JOKER_PRICE=300,jokerBtn=document.getElementById('jokerBtn'),jokerN=document.getElementById('jokerN');
+const JOKER_PRICE=3000,jokerBtn=document.getElementById('jokerBtn'),jokerN=document.getElementById('jokerN');
 let jokerUsed=false;
 function renderJoker(){jokerN.textContent=wallet.jokers||0;jokerBtn.hidden=!(phase==='pick'&&mode==='normal'&&!jokerUsed&&(wallet.jokers||0)>0&&picks.length<2)}
 jokerBtn.addEventListener('click',async()=>{

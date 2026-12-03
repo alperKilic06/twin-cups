@@ -24,7 +24,7 @@ Kurallar oyunun ana ekranında değil, başlığın yanındaki **?** düğmesiyl
   - Bardak: Klasik, Çay bardağı (100), Kahve fincanı (150), Neon (250), Altın kupa (400)
   - Top: Sarı top, Mavi bilye (60), Tenis topu (80), Nazar boncuğu (200), Altın top (300)
   - Masa: Yeşil çuha, Gece mavisi (80), Kırmızı kadife (120), Ahşap masa (200)
-- Joker (300 jeton, tekrar alınabilir): seçim sırasında mor Joker düğmesi çıkar; basınca henüz seçilmemiş sıradaki topun bardağı kısa süre açılır. Turda en fazla bir kez, günlük meydan okumada kullanılamaz. Normal oyunda her 10. seviyeye çıkışta 1 Joker hediye.
+- Joker (3000 jeton, tekrar alınabilir): seçim sırasında mor Joker düğmesi çıkar; basınca henüz seçilmemiş sıradaki topun bardağı kısa süre açılır. Turda en fazla bir kez, günlük meydan okumada kullanılamaz. Normal oyunda her 10. seviyeye çıkışta 1 Joker hediye.
 - Jeton, alınan ve seçili görünümler cihazda (localStorage) saklanır.
 
 ## Günlük meydan okuma
