@@ -23,6 +23,14 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 .wrap{max-width:640px;margin:0 auto;padding-block:max(14px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.brand{display:flex;align-items:center;gap:10px}
+.qbtn{border:0;width:34px;height:34px;border-radius:50%;background:#ffffff1f;color:var(--ink);font:800 19px/1 "Baloo 2",system-ui,sans-serif;cursor:pointer;flex:none}
+.howto h3{font:800 19px/1.2 "Baloo 2",system-ui,sans-serif;margin:16px 0 6px}
+.howto ol,.howto ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:5px}
+.howto li{font-size:15px;line-height:1.45}
+.howto li b{color:var(--ball)}
+.howto .lead{font-size:16px;margin:0}
+.howto .ok{margin-top:18px;width:100%}
 .stats{display:flex;gap:16px;align-items:center}
 .stat{display:flex;flex-direction:column;align-items:flex-end}
 .stat b{font:800 24px/1 "Baloo 2",system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -102,7 +110,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div class="wrap">
   <div class="top">
-    <h1>Twin Cups</h1>
+    <div class="brand"><h1>Twin Cups</h1><button class="qbtn" id="helpBtn" aria-label="Nasıl oynanır?">?</button></div>
     <div class="stats">
       <div class="stat"><div class="lives" id="lives"></div><span>can</span></div>
       <div class="stat"><b id="lvl">1</b><span>seviye</span></div>
@@ -117,7 +125,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="go" id="go">Başla</button>
   </div>
   <div class="daily" id="dailyBox"><div><b>Günlük meydan okuma</b><span id="dailyInfo">5 tur, bugün herkes aynı karıştırmayı oynuyor</span></div><button class="lbbtn" id="lbBtn" aria-label="Bugünün sıralaması">Sıralama</button><button id="dailyBtn">Oyna</button></div>
-  <p class="help">Kurallar: Her sırada bir top var. Tur başında toplar gösterilir, sonra bardaklar kapanıp karışır. Karıştırma bitince 2 bardağa dokun. İki top da doğruysa 100 puan ve bir üst seviye, biri doğruysa 30 puan (seviye çarpanıyla). Kaçırılan her top bir can götürür. Seviye arttıkça karıştırma uzar ve hızlanır; 5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir, 9. seviyeden sonra sıralar komple yer değiştirebilir. Sağ üstteki düğme kamerayı tam üstten ve eğik görünüm arasında değiştirir.</p>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -126,6 +133,42 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="tabs" id="tabs"><button data-t="cup" aria-pressed="true">Bardak</button><button data-t="ball" aria-pressed="false">Top</button><button data-t="table" aria-pressed="false">Masa</button></div>
     <div class="items" id="items"></div>
     <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5.</p>
+  </div>
+</div>
+<div class="sheet" id="helpSheet" hidden>
+  <div class="panel howto" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="phead"><h2 id="helpTitle">Nasıl oynanır?</h2><button class="x" id="closeHelp">Kapat</button></div>
+    <p class="lead">Masada iki sıra bardak var: üstte 3 kırmızı, altta 3 mavi. Her sırada bir top saklı ve iki sıra <b>aynı anda</b> karışıyor. Amacın iki topu da bulmak.</p>
+    <h3>Bir tur</h3>
+    <ol>
+      <li>Toplu bardaklar açılır, topları gösterir ve kapanır.</li>
+      <li>Bardaklar karışır. İki topu birden gözünle takip et.</li>
+      <li>Karıştırma bitince topların olduğunu düşündüğün <b>2 bardağa</b> dokun.</li>
+    </ol>
+    <h3>Puan ve can</h3>
+    <ul>
+      <li>İki top da doğru: <b>100 puan</b> ve bir üst seviye.</li>
+      <li>Biri doğru: <b>30 puan</b>. Puanlar seviyeyle birlikte artar.</li>
+      <li>3 canın var, kaçırılan her top bir can götürür.</li>
+      <li>Art arda bilirsen seri bonusu, 3 saniyeden hızlı seçersen hız bonusu kazanırsın.</li>
+    </ul>
+    <h3>Zorlaşma</h3>
+    <ul>
+      <li>Her seviyede karıştırma uzar ve hızlanır.</li>
+      <li>5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir.</li>
+      <li>9. seviyeden sonra iki sıra komple yer değiştirebilir.</li>
+    </ul>
+    <h3>Jeton, mağaza ve günlük meydan okuma</h3>
+    <ul>
+      <li>Kazandıkça jeton toplarsın. <b>Mağaza</b>'dan yeni bardak, top ve masa görünümleri alabilirsin.</li>
+      <li><b>Günlük meydan okuma</b>: her gün 5 tur, o gün herkes aynı karıştırmaları oynar. Günde bir deneme hakkın var, sonucun <b>Sıralama</b>'da görünür.</li>
+    </ul>
+    <h3>İpuçları</h3>
+    <ul>
+      <li>Bir topu kaçırırsan <b>Topun yolunu izle</b> ile karıştırmayı yavaş çekimde yeniden izleyebilirsin.</li>
+      <li>Sağ üstteki düğme kamerayı üstten ve eğik görünüm arasında değiştirir, sol üstteki düğme sesi açıp kapatır.</li>
+    </ul>
+    <button class="go ok" id="helpOk">Anladım, oynayalım</button>
   </div>
 </div>
 <div class="sheet" id="lbSheet" hidden>
@@ -640,6 +683,17 @@ document.getElementById('nameForm').addEventListener('submit',async e=>{
   lbLoad();
 });
 lbSend();
+
+/* how-to-play sheet: opens once on first launch, then from the ? button */
+const helpSheet=document.getElementById('helpSheet');
+function openHelp(){helpSheet.hidden=false;helpSheet.querySelector('.panel').scrollTop=0}
+function closeHelp(){helpSheet.hidden=true;try{localStorage.setItem('twinCupsHelpSeen','1')}catch(e){}}
+document.getElementById('helpBtn').addEventListener('click',openHelp);
+document.getElementById('closeHelp').addEventListener('click',closeHelp);
+document.getElementById('helpOk').addEventListener('click',closeHelp);
+helpSheet.addEventListener('click',e=>{if(e.target===helpSheet)closeHelp()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!helpSheet.hidden)closeHelp()});
+try{if(!localStorage.getItem('twinCupsHelpSeen'))openHelp()}catch(e){openHelp()}
 
 go.addEventListener('click',()=>{
   SFX.unlock();

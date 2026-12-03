@@ -15,6 +15,8 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 - 6 adımdan uzun karıştırmalarda son hamle ağır çekimde, kalp atışı sesiyle gelir.
 - Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır; sarı halkalar topları takip eder, kırmızı halka oyuncunun seçimidir.
 
+Kurallar oyunun ana ekranında değil, başlığın yanındaki **?** düğmesiyle açılan "Nasıl oynanır?" ekranında. Bu ekran ilk açılışta bir kez kendiliğinden gösterilir.
+
 ## Jeton ve mağaza
 
 - İki topu bilince 10 jeton + seviye başına 2 jeton, tek top 3 jeton, 3 saniye altı seçimde +5.
