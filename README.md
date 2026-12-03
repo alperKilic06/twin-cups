@@ -54,10 +54,11 @@ npm run ios
 - Ekran dikey moda kilitli (Android manifest ve iOS Info.plist).
 - Telefon titreşimi (Capacitor Haptics): bardak seçince hafif, kazanınca başarı, kaybedince hata titreşimi. Tarayıcıda sessizce atlanır.
 - Durum çubuğu oyunun koyu yeşil rengine ayarlı.
+- Ses efektleri Web Audio ile kodda üretiliyor (ses dosyası yok): bardak belirme, açılma, kapanma, karıştırma hışırtısı, top sekmesi, seçim, kazanma/kaybetme ve oyun sonu. Masanın sol üstündeki "Ses" düğmesiyle kapatılır, tercih hatırlanır. iPhone'da sessiz moda alınmış telefonda ses çıkmaz.
 
 ## Sonraki adımlar
 
 1. Gerçek cihazlarda performans testi (özellikle eski Android telefonlar).
 2. Uygulama ikonu ve açılış ekranı (`@capacitor/assets` ile tek görselden üretilebilir).
-3. Ses efektleri, skor tablosu.
+3. Arka plan müziği, skor tablosu.
 4. TestFlight ve Google Play iç test kanalı.

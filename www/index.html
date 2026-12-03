@@ -33,7 +33,8 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#06281e;touch-action:manipulation}
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
-.view{position:absolute;right:10px;top:10px;border:0;background:#000a;color:#fff;font:600 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer;z-index:3}
+.view,.mute{position:absolute;right:10px;top:10px;border:0;background:#000a;color:#fff;font:600 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer;z-index:3}
+.mute{right:auto;left:10px}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .pop{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:800 44px/1 "Baloo 2",system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;white-space:nowrap}
 .cf{position:absolute;left:50%;top:40%;width:10px;height:14px;border-radius:2px}
@@ -64,7 +65,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><button class="view" id="view">Görünüm: Üstten</button></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><button class="mute" id="mute" aria-pressed="false">Ses: Açık</button><button class="view" id="view">Görünüm: Üstten</button></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="go" id="go">Başla</button>
@@ -160,6 +161,51 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- sound: synthesized with Web Audio, no audio files ---------- */
+const SFX=(()=>{
+  const AC=window.AudioContext||window.webkitAudioContext;let ac=null,master=null,noiseBuf=null,muted=false;
+  try{muted=localStorage.getItem('twinCupsMuted')==='1'}catch(e){}
+  function ctx(){
+    if(!AC)return null;
+    if(!ac){ac=new AC();master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);
+      noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    if(ac.state==='suspended')ac.resume();
+    return ac;
+  }
+  function tone(f,dur,{type='sine',vol=.2,to=null,delay=0,attack=.005}={}){
+    const a=!muted&&ctx();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(master);o.start(t);o.stop(t+dur+.02);
+  }
+  function noise(dur,{vol=.1,from=400,to=1600,q=1.2,delay=0,shape='hump'}={}){
+    const a=!muted&&ctx();if(!a)return;const t=a.currentTime+delay,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+    src.buffer=noiseBuf;src.loop=true;f.type='bandpass';f.Q.value=q;
+    f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+dur*(shape==='hump'?.5:1));if(shape==='hump')f.frequency.exponentialRampToValueAtTime(from,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(f).connect(g).connect(master);src.start(t);src.stop(t+dur+.02);
+  }
+  return {
+    unlock:ctx,
+    get muted(){return muted},
+    setMuted(m){muted=m;try{localStorage.setItem('twinCupsMuted',m?'1':'0')}catch(e){}},
+    pop(){tone(420,.09,{to:820,vol:.1})},
+    open(){noise(.22,{vol:.12,from:500,to:2200,shape:'up'});tone(260,.16,{to:420,type:'triangle',vol:.08})},
+    thud(){tone(150,.18,{to:55,type:'triangle',vol:.35});noise(.08,{vol:.08,from:300,to:200,q:.7,shape:'up'})},
+    bounce(){[0,.16,.28,.36].forEach((d,i)=>tone(880-i*60,.06,{type:'sine',vol:.12*(1-i*.2),delay:d}))},
+    swoosh(dur){noise(Math.max(.15,dur/1000),{vol:.09,from:350,to:1300})},
+    select(){tone(660,.06,{type:'square',vol:.05});tone(990,.05,{type:'sine',vol:.06,delay:.03})},
+    win(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,{type:'triangle',vol:.16,delay:i*.09}));tone(1568,.35,{vol:.06,delay:.36})},
+    half(){tone(523,.16,{type:'triangle',vol:.14});tone(587,.22,{type:'triangle',vol:.12,delay:.14})},
+    miss(){tone(330,.22,{type:'sawtooth',vol:.06,to:300});tone(247,.35,{type:'sawtooth',vol:.06,to:220,delay:.2})},
+    over(){[392,330,262,196].forEach((f,i)=>tone(f,.3,{type:'triangle',vol:.14,delay:i*.18}))}
+  };
+})();
+const muteBtn=document.getElementById('mute');
+function renderMute(){muteBtn.textContent='Ses: '+(SFX.muted?'Kapalı':'Açık');muteBtn.setAttribute('aria-pressed',String(SFX.muted))}
+muteBtn.addEventListener('click',()=>{SFX.setMuted(!SFX.muted);renderMute();if(!SFX.muted){SFX.unlock();SFX.select()}});
+renderMute();
 // native haptics through Capacitor when running as an app; silently skipped in the browser
 const haptic=(kind,arg)=>{try{const H=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(H)H[kind](arg)}catch(e){}};
 const at=(r,col)=>cups.find(c=>c.row===r&&c.col===col);
@@ -205,6 +251,7 @@ async function shuffle(){
       const a=at(0,Math.random()*3|0),b=at(1,Math.random()*3|0);an.push(swap(a,b,d));
       const r=Math.random()<.5?1:0,rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
     }else{const idle=Math.random()<L.idle?(Math.random()*2|0):-1;for(let r=0;r<2;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
+    SFX.swoosh(d);
     await Promise.all(an);await wait(40);
   }
 }
@@ -216,15 +263,15 @@ async function round(){
   build();lvlEl.textContent=level;
   cups.forEach(c=>c.m.g.scale.setScalar(0));
   setStatus(`Seviye ${level}`,'Topların yerine iyi bak.');
-  await stagger(cups,70,c=>tween(420,t=>c.m.g.scale.setScalar(CUPS*t),E.outBack));
+  await stagger(cups,70,c=>{SFX.pop();return tween(420,t=>c.m.g.scale.setScalar(CUPS*t),E.outBack)});
   await wait(250);
   const balls=cups.filter(c=>c.ball);
-  await stagger(balls,150,c=>{ringIn(c,0xffd23f);return openCup(c,560)});
-  await Promise.all(balls.map(ballHop));
+  await stagger(balls,150,c=>{ringIn(c,0xffd23f);SFX.open();return openCup(c,560)});
+  SFX.bounce();await Promise.all(balls.map(ballHop));
   setStatus('Topların yerini aklında tut','Üstte biri, altta biri.');
   await wait(P(level).show);
   balls.forEach(c=>c.m.ring.visible=false);
-  await Promise.all(balls.map(c=>closeCup(c,480)));
+  setTimeout(SFX.thud,120);await Promise.all(balls.map(c=>closeCup(c,480)));
   await Promise.all(cups.map((c,i)=>wait(i*30).then(()=>wiggle(c,320,.12))));
   phase='shuffle';setStatus('Karışıyor…','İki sırayı birden izle.');
   await dolly(.93,500);
@@ -245,27 +292,27 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 
 async function pick(c){
   if(phase!=='pick'||picks.includes(c))return;
-  picks.push(c);ringIn(c,0xffffff);hop(c);haptic('impact',{style:'LIGHT'});
+  picks.push(c);ringIn(c,0xffffff);hop(c);SFX.select();haptic('impact',{style:'LIGHT'});
   if(picks.length<2)return;
   phase='reveal';
   const fast=performance.now()-pickStart<3000,L=P(level);
   await wait(320);
   for(const p of picks){
     p.m.ring.material.color.set(p.ball?0x6ee87f:0xff5a5a);
-    await openCup(p);
-    if(p.ball)ballHop(p);else wiggle(p,360,.1);
+    SFX.open();await openCup(p);
+    if(p.ball){ballHop(p);SFX.bounce()}else wiggle(p,360,.1);
     await wait(180);
   }
   const missed=cups.filter(x=>x.ball&&!picks.includes(x));
   if(missed.length){await wait(250);await Promise.all(missed.map(x=>{ringIn(x,0xffd23f);return openCup(x)}))}
   const hits=picks.filter(p=>p.ball).length;let gained=0,note='';
-  if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;confetti()}
-  else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);lives-=2-hits}
+  if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;confetti();SFX.win()}
+  else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);lives-=2-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
   if(gained)popup('+'+gained);
   countUp(score,score+gained);score+=gained;renderLives();
   if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
   const head=hits===2?`İkisi de doğru! +${gained}`:hits===1?`Biri doğru. +${gained}`:'İkisi de kaçtı.';
-  if(lives<=0){phase='over';setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;return}
+  if(lives<=0){phase='over';SFX.over();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;return}
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;
 }
 
@@ -281,6 +328,7 @@ function setStatus(a,b){statusEl.textContent='';statusEl.append(a);const s=docum
   statusEl.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:250,easing:'ease-out'})}
 
 go.addEventListener('click',()=>{
+  SFX.unlock();
   if(phase==='idle'||phase==='over'){score=0;lives=3;streak=0;wins=0;level=1;scoreEl.textContent=0;lvlEl.textContent=1;renderLives()}
   if(['idle','over','between'].includes(phase))round();
 });
