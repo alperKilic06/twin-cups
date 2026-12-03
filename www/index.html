@@ -51,6 +51,8 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#06281e;touch-action:manipulation}
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.qx{background:#e5484d;color:#fff}
+.ibtn[hidden]{display:none}
 .rclose{position:absolute;right:10px;top:10px;z-index:4;border:0;background:#000b;color:#fff;font:700 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer}
 .joker{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:linear-gradient(180deg,#b57bff,#7b3fe4);color:#fff;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 16px 0 10px;border-radius:12px;box-shadow:0 3px 0 #4e2299,0 6px 18px #0006;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
 .joker b{background:#ffffff33;border-radius:8px;padding:0 7px;font-size:15px}
@@ -125,7 +127,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div class="wrap">
   <div class="top">
-    <div class="brand"><h1>Twin Cups</h1><div class="icons">
+    <div class="brand"><h1>Twin Cups</h1><div class="icons"><button class="ibtn qx" id="quitBtn" aria-label="Oyundan çık" title="Oyundan çık"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></button>
       <button class="ibtn" id="mute" aria-pressed="false" aria-label="Ses" title="Ses"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
       <button class="ibtn" id="view" aria-label="Kamera açısı: Üstten" title="Kamera açısı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button class="ibtn" id="helpBtn" aria-label="Nasıl oynanır?" title="Nasıl oynanır?"><span>?</span></button>
@@ -185,6 +187,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </ul>
     <h3>İpuçları</h3>
     <ul>
+      <li>Oyun sırasında masanın sağ üstündeki <b>✕</b> ile oyundan çıkıp başa dönebilirsin.</li>
       <li>Bir topu kaçırırsan <b>Topun yolunu izle</b> ile karıştırmayı yavaş çekimde yeniden izleyebilirsin.</li>
       <li>Sağ üstteki simgelerle sesi açıp kapatabilir (hoparlör) ve kamerayı üstten ve eğik görünüm arasında değiştirebilirsin (göz).</li>
     </ul>
@@ -434,7 +437,7 @@ function renderLives(){livesEl.innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':
 
 function clearCups(){cups.forEach(c=>scene.remove(c.m.g,c.m.ring,c.m.ball));cups=[]}
 // randomness for cup layout and shuffles; the daily challenge swaps in a seeded generator so everyone gets the same rounds
-let rnd=Math.random;
+let rnd=Math.random,gameToken=0;
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
   return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);const t=(h^=h>>>16)>>>0;return t/4294967296}}
 function build(){
@@ -456,12 +459,12 @@ function swapCups(a,b,d){
 function pairInRow(r){const i=rnd()*3|0;let j=rnd()*2|0;if(j>=i)j++;return [at(r,i),at(r,j)]}
 // every shuffle is recorded so a missed round can be replayed in slow motion
 let replayLog=null;
-async function shuffle(){
+async function shuffle(){const tk=gameToken;
   const L=P(level),d=L.dur;
   replayLog={start:cups.map(c=>[c.row,c.col]),steps:[]};
   for(let s=0;s<L.steps;s++){
     const an=[],pairs=[],last=s===L.steps-1&&L.steps>=6,dd=last?d*1.8:d;
-    if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart(Math.max(5,Math.ceil((1100+dd)/480)));dolly(.86,300);await wait(1100)}
+    if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart(Math.max(5,Math.ceil((1100+dd)/480)));dolly(.86,300);await wait(1100)}if(tk!==gameToken)return;
     const swap=(a,b)=>{pairs.push([cups.indexOf(a),cups.indexOf(b)]);return swapCups(a,b,dd)};
     if(rnd()<L.rowSwap){for(let col=0;col<3;col++)an.push(swap(at(0,col),at(1,col),d))}
     else if(rnd()<L.cross){
@@ -469,33 +472,33 @@ async function shuffle(){
       const r=rnd()<.5?1:0,rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
     }else{const idle=rnd()<L.idle?(rnd()*2|0):-1;for(let r=0;r<2;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
     SFX.swoosh(dd);replayLog.steps.push({d:dd,pairs});
-    await Promise.all(an);await wait(40);
+    await Promise.all(an);await wait(40);if(tk!==gameToken)return;
   }
 }
 
-async function round(){
+async function round(){const tk=gameToken;
   endReplayView();
   phase='show';go.disabled=true;shopBtn.disabled=true;dailyBtn.disabled=true;picks=[];replayBtn.hidden=true;
   rnd=mode==='daily'?seeded('twin-cups-'+today()+'-'+dailyRound):Math.random;
   // old cups pop away
-  if(cups.length){cups.forEach(c=>c.m.ring.visible=false);await stagger(cups,50,c=>tween(280,t=>{c.m.g.scale.setScalar(CUPS*(1-t));c.m.ball.scale.setScalar(1-t)},E.inBack))}
+  if(cups.length){cups.forEach(c=>c.m.ring.visible=false);await stagger(cups,50,c=>tween(280,t=>{c.m.g.scale.setScalar(CUPS*(1-t));c.m.ball.scale.setScalar(1-t)},E.inBack))}if(tk!==gameToken)return;
   build();lvlEl.textContent=level;
   cups.forEach(c=>c.m.g.scale.setScalar(0));
   setStatus(mode==='daily'?`Günlük tur ${dailyRound+1}/${DAILY_LEVELS.length}`:`Seviye ${level}`,'Topların yerine iyi bak.');
-  await stagger(cups,70,c=>{SFX.pop();return tween(420,t=>c.m.g.scale.setScalar(CUPS*t),E.outBack)});
-  await wait(250);
+  await stagger(cups,70,c=>{SFX.pop();return tween(420,t=>c.m.g.scale.setScalar(CUPS*t),E.outBack)});if(tk!==gameToken)return;
+  await wait(250);if(tk!==gameToken)return;
   const balls=cups.filter(c=>c.ball);
-  await stagger(balls,150,c=>{ringIn(c,0xffd23f);SFX.open();return openCup(c,560)});
-  SFX.bounce();await Promise.all(balls.map(ballHop));
+  await stagger(balls,150,c=>{ringIn(c,0xffd23f);SFX.open();return openCup(c,560)});if(tk!==gameToken)return;
+  SFX.bounce();await Promise.all(balls.map(ballHop));if(tk!==gameToken)return;
   setStatus('Topların yerini aklında tut','Üstte biri, altta biri.');
-  await wait(P(level).show);
+  await wait(P(level).show);if(tk!==gameToken)return;
   balls.forEach(c=>c.m.ring.visible=false);
-  setTimeout(SFX.thud,120);await Promise.all(balls.map(c=>closeCup(c,480)));
-  await Promise.all(cups.map((c,i)=>wait(i*30).then(()=>wiggle(c,320,.12))));
+  setTimeout(SFX.thud,120);await Promise.all(balls.map(c=>closeCup(c,480)));if(tk!==gameToken)return;
+  await Promise.all(cups.map((c,i)=>wait(i*30).then(()=>wiggle(c,320,.12))));if(tk!==gameToken)return;
   phase='shuffle';setStatus('Karışıyor…','İki sırayı birden izle.');
-  await dolly(.93,500);
-  await shuffle();
-  await dolly(1,400);
+  await dolly(.93,500);if(tk!==gameToken)return;
+  await shuffle();if(tk!==gameToken)return;
+  await dolly(1,400);if(tk!==gameToken)return;
   phase='pick';pickStart=performance.now();jokerUsed=false;renderJoker();
   setStatus('İki bardak seç','Topların hangi bardaklarda olduğunu düşünüyorsun?');
 }
@@ -512,22 +515,22 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(best)pick(best);
 });
 
-async function pick(c){
+async function pick(c){const tk=gameToken;
   if(phase!=='pick'||picks.includes(c))return;
   picks.push(c);ringIn(c,0xffffff);hop(c);SFX.select();haptic('impact',{style:'LIGHT'});
   if(picks.length<2)return;
   phase='reveal';jokerBtn.hidden=true;
   if(mode==='daily')dailyMs+=performance.now()-pickStart;
   const fast=performance.now()-pickStart<3000,L=P(level);
-  await wait(320);
+  await wait(320);if(tk!==gameToken)return;
   for(const p of picks){
     p.m.ring.material.color.set(p.ball?0x6ee87f:0xff5a5a);
-    SFX.open();await openCup(p);
+    SFX.open();await openCup(p);if(tk!==gameToken)return;
     if(p.ball){ballHop(p);SFX.bounce()}else wiggle(p,360,.1);
-    await wait(180);
+    await wait(180);if(tk!==gameToken)return;
   }
   const missed=cups.filter(x=>x.ball&&!picks.includes(x));
-  if(missed.length){await wait(250);await Promise.all(missed.map(x=>{ringIn(x,0xffd23f);return openCup(x)}))}
+  if(missed.length){await wait(250);await Promise.all(missed.map(x=>{ringIn(x,0xffd23f);return openCup(x)}))}if(tk!==gameToken)return;
   const hits=picks.filter(p=>p.ball).length;let gained=0,note='';
   if(mode==='daily'){dailyResult(hits);return}
   if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;if(mode==='normal'&&level%10===0){wallet.jokers=(wallet.jokers||0)+1;saveWallet();note+=' · +1 Joker!';setTimeout(()=>popup('+1 Joker'),900)}confetti();SFX.win()}
@@ -544,6 +547,29 @@ async function pick(c){
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=false;
 }
 
+/* ✕ on the board: leave the current game and go back to the start screen */
+const quitBtn=document.getElementById('quitBtn');
+const inGame=()=>['show','shuffle','pick','joker','reveal','between'].includes(phase);
+function renderQuit(){const g=mode==='normal'&&inGame();quitBtn.setAttribute('aria-label',g?'Oyundan çık':'Uygulamadan çık');quitBtn.title=quitBtn.getAttribute('aria-label');
+}
+setInterval(renderQuit,200);
+// during a game: back to the start screen. On the start screen: close the app where the platform allows it.
+// Android can close itself (@capacitor/app); iOS apps are not allowed to, and a browser tab can't close itself either.
+quitBtn.addEventListener('click',()=>{
+  if(inGame()){if(mode==='normal')quitGame();else toast('Günlük meydan okuma bitince çıkabilirsin');return}
+  const C=window.Capacitor,A=C&&C.Plugins&&C.Plugins.App;
+  if(A&&C.getPlatform&&C.getPlatform()==='android'){A.exitApp();return}
+  toast(C&&C.isNativePlatform&&C.isNativePlatform()?'Çıkmak için ekranın altından yukarı kaydır':'Çıkmak için sekmeyi kapat')});
+function quitGame(){
+  if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
+  gameToken++;finishTweens();zoom=1;setCam();slowEl.hidden=true;
+  endReplayView();phase='idle';mode='normal';picks=[];score=0;lives=3;streak=0;wins=0;level=1;
+  scoreEl.textContent=0;lvlEl.textContent=1;renderLives();replayBtn.hidden=true;jokerBtn.hidden=true;
+  rnd=Math.random;build();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
+  go.textContent='Başla';go.disabled=false;shopBtn.disabled=false;renderDaily();
+  setStatus('İki topu takip et','Üst sıradaki ve alt sıradaki top aynı anda karışacak.');SFX.select();
+}
+
 /* slow-motion replay of the last shuffle */
 const replayBtn=document.getElementById('replay'),slowEl=document.getElementById('slow');
 /* joker: during the pick phase, briefly lifts the cup hiding one ball (the row you have not picked yet) */
@@ -552,10 +578,11 @@ let jokerUsed=false;
 function renderJoker(){jokerN.textContent=wallet.jokers||0;jokerBtn.hidden=!(phase==='pick'&&mode==='normal'&&!jokerUsed&&(wallet.jokers||0)>0&&picks.length<2)}
 jokerBtn.addEventListener('click',async()=>{
   if(phase!=='pick'||jokerUsed||!(wallet.jokers>0))return;
-  jokerUsed=true;wallet.jokers--;saveWallet();jokerBtn.hidden=true;phase='joker';const t0=performance.now();
+  jokerUsed=true;wallet.jokers--;saveWallet();jokerBtn.hidden=true;phase='joker';const t0=performance.now();const tk=gameToken;
   const row=picks.length?1-picks[0].row:(Math.random()*2|0),c=cups.find(x=>x.ball&&x.row===row)||cups.find(x=>x.ball&&!picks.includes(x));
   setStatus('Joker!',(row===0?'Üst':'Alt')+' sıradaki top burada.');SFX.unlock();SFX.open();haptic('impact',{style:'MEDIUM'});
   const wasRing=c.m.ring.visible;ringIn(c,0xb57bff);await openCup(c,420);SFX.bounce();await wait(900);await closeCup(c,380);
+  if(tk!==gameToken)return;
   if(!wasRing&&!picks.includes(c))c.m.ring.visible=false;
   pickStart+=performance.now()-t0;phase='pick';setStatus('İki bardak seç',picks.length?'Bir bardak daha seç.':'Topların hangi bardaklarda olduğunu düşünüyorsun?');
 });
