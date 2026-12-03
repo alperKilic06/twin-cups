@@ -590,8 +590,15 @@ async function lbSend(){
   try{
     const r=await fetch(LB.url+'/rest/v1/daily_scores',{method:'POST',headers:Object.assign(lbHeaders(),{Prefer:'return=minimal'}),
       body:JSON.stringify({day:daily.last,player_id:me.id,name:me.name,hits:daily.lastHits,ms:Math.max(1500,daily.lastMs||0)})});
-    if(r.ok||r.status===409){daily.sent=daily.last;saveDaily()}
+    if(r.ok||r.status===409){daily.sent=daily.last;saveDaily();return}
+    if((await r.text()).includes('name_taken')){me.name='';savePlayer();return 'taken'}
   }catch(e){}
+}
+async function lbClaim(name){ // true: ad bu oyuncunun, false: başkasının, null: bağlantı yok
+  try{
+    const r=await fetch(LB.url+'/rest/v1/rpc/claim_name',{method:'POST',headers:lbHeaders(),body:JSON.stringify({p_player:me.id,p_name:name})});
+    return r.ok?(await r.json())===true:null;
+  }catch(e){return null}
 }
 async function lbLoad(){
   lbList.innerHTML='';
@@ -619,7 +626,16 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
 document.getElementById('nameForm').addEventListener('submit',async e=>{
   e.preventDefault();const n=nameIn.value.replace(/\s+/g,' ').trim();
   if(n.length<2){lbMsg.textContent='Ad en az 2 harf olmalı.';return}
-  me.name=n.slice(0,16);savePlayer();nameIn.blur();await lbSend();lbLoad();
+  const name=n.slice(0,16);
+  if(lbOn()&&name.toLowerCase()!==me.name.toLowerCase()){
+    lbMsg.textContent='Ad kontrol ediliyor…';
+    const ok=await lbClaim(name);
+    if(ok===false){lbMsg.textContent='Bu ad başka bir oyuncuya ait. Başka bir ad dene.';nameIn.focus();return}
+    if(ok===null){lbMsg.textContent='Ad kontrol edilemedi. İnternet bağlantını kontrol et.';return}
+  }
+  me.name=name;savePlayer();nameIn.blur();
+  if(await lbSend()==='taken'){lbLoad().then(()=>{lbMsg.textContent='Bu ad başka bir oyuncuya ait. Başka bir ad dene.'});return}
+  lbLoad();
 });
 lbSend();
 
