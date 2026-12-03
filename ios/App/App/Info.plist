@@ -43,5 +43,14 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>GADApplicationIdentifier</key>
+	<!-- Google's TEST AdMob app id; replace with your own (ca-app-pub-XXXX~YYYY) before release -->
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Reklamları sana daha uygun göstermek için bu izin kullanılır. İzin vermesen de oyun aynı şekilde çalışır.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict><key>SKAdNetworkIdentifier</key><string>cstr6suwn9.skadnetwork</string></dict>
+	</array>
 </dict>
 </plist>
