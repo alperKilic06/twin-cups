@@ -1,0 +1,11 @@
+{
+  "appId": "com.alperkilic.twincups",
+  "appName": "Twin Cups",
+  "webDir": "www",
+  "backgroundColor": "#0b3d2e",
+  "android": { "backgroundColor": "#0b3d2e" },
+  "ios": { "backgroundColor": "#0b3d2e", "contentInset": "never" },
+  "plugins": {
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0b3d2e", "overlaysWebView": false }
+  }
+}
