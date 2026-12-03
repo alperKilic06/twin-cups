@@ -73,6 +73,13 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .go:active{transform:translateY(2px);box-shadow:0 2px 0 #b88a00}
 .go:disabled{opacity:.45;cursor:default}
 .help{font-size:14px;color:var(--mute);margin:0}
+.daily{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#1d6b4f,#14583f);border-radius:14px;padding:10px 10px 10px 14px}
+.daily div{flex:1;display:flex;flex-direction:column;min-width:0}
+.daily b{font:800 18px/1.1 "Baloo 2",system-ui,sans-serif}
+.daily span{font-size:13px;color:var(--mute)}
+.daily button{border:0;background:var(--ink);color:var(--bg);font:800 16px "Baloo 2",system-ui,sans-serif;height:42px;padding:0 16px;border-radius:12px;cursor:pointer;white-space:nowrap}
+.daily button:disabled{background:#ffffff1f;color:var(--mute);cursor:default}
+.flame{display:inline-block;width:10px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#ffe27a,#ff7a1a 60%,#d9381e);margin-right:4px;vertical-align:-1px}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:480px){h1{font-size:28px}.stats{gap:12px}}
 </style>
@@ -96,6 +103,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
     <button class="go" id="go">Başla</button>
   </div>
+  <div class="daily" id="dailyBox"><div><b>Günlük meydan okuma</b><span id="dailyInfo">5 tur, bugün herkes aynı karıştırmayı oynuyor</span></div><button id="dailyBtn">Oyna</button></div>
   <p class="help">Kurallar: Her sırada bir top var. Tur başında toplar gösterilir, sonra bardaklar kapanıp karışır. Karıştırma bitince 2 bardağa dokun. İki top da doğruysa 100 puan ve bir üst seviye, biri doğruysa 30 puan (seviye çarpanıyla). Kaçırılan her top bir can götürür. Seviye arttıkça karıştırma uzar ve hızlanır; 5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir, 9. seviyeden sonra sıralar komple yer değiştirebilir. Sağ üstteki düğme kamerayı tam üstten ve eğik görünüm arasında değiştirir.</p>
 </div>
 
@@ -336,10 +344,14 @@ function dolly(to,d){if(calm){zoom=to;setCam();return Promise.resolve()}const z0
 function renderLives(){livesEl.innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':'off'}"></i>`).join('')}
 
 function clearCups(){cups.forEach(c=>scene.remove(c.m.g,c.m.ring,c.m.ball));cups=[]}
+// randomness for cup layout and shuffles; the daily challenge swaps in a seeded generator so everyone gets the same rounds
+let rnd=Math.random;
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return ()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);const t=(h^=h>>>16)>>>0;return t/4294967296}}
 function build(){
   clearCups();
   for(let r=0;r<2;r++)for(let col=0;col<3;col++){const m=makeCup(r);m.g.position.set(COLX[col],0,ROWZ[r]);m.hit.userData.id=cups.length;cups.push({m,row:r,col,ball:false})}
-  [0,1].forEach(r=>{const row=cups.filter(c=>c.row===r);const c=row[Math.random()*3|0];c.ball=true;c.m.ball.visible=true});
+  [0,1].forEach(r=>{const row=cups.filter(c=>c.row===r);const c=row[rnd()*3|0];c.ball=true;c.m.ball.visible=true});
 }
 
 // both cups orbit their midpoint in the same direction and lean into the move
@@ -352,7 +364,7 @@ function swapCups(a,b,d){
     a.m.g.position.set(m.x+v.x*c+n.x*s,h,m.z+v.z*c+n.z*s);a.m.g.rotation.set(vz*k,0,-vx*k);
     b.m.g.position.set(m.x-v.x*c-n.x*s,h,m.z-v.z*c-n.z*s);b.m.g.rotation.set(-vz*k,0,vx*k);});
 }
-function pairInRow(r){const i=Math.random()*3|0;let j=Math.random()*2|0;if(j>=i)j++;return [at(r,i),at(r,j)]}
+function pairInRow(r){const i=rnd()*3|0;let j=rnd()*2|0;if(j>=i)j++;return [at(r,i),at(r,j)]}
 // every shuffle is recorded so a missed round can be replayed in slow motion
 let replayLog=null;
 async function shuffle(){
@@ -362,23 +374,24 @@ async function shuffle(){
     const an=[],pairs=[],last=s===L.steps-1&&L.steps>=6,dd=last?d*1.8:d;
     if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart();dolly(.86,300);await wait(380)}
     const swap=(a,b)=>{pairs.push([cups.indexOf(a),cups.indexOf(b)]);return swapCups(a,b,dd)};
-    if(Math.random()<L.rowSwap){for(let col=0;col<3;col++)an.push(swap(at(0,col),at(1,col),d))}
-    else if(Math.random()<L.cross){
-      const a=at(0,Math.random()*3|0),b=at(1,Math.random()*3|0);an.push(swap(a,b,d));
-      const r=Math.random()<.5?1:0,rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
-    }else{const idle=Math.random()<L.idle?(Math.random()*2|0):-1;for(let r=0;r<2;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
+    if(rnd()<L.rowSwap){for(let col=0;col<3;col++)an.push(swap(at(0,col),at(1,col),d))}
+    else if(rnd()<L.cross){
+      const a=at(0,rnd()*3|0),b=at(1,rnd()*3|0);an.push(swap(a,b,d));
+      const r=rnd()<.5?1:0,rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
+    }else{const idle=rnd()<L.idle?(rnd()*2|0):-1;for(let r=0;r<2;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
     SFX.swoosh(dd);replayLog.steps.push({d:dd,pairs});
     await Promise.all(an);await wait(40);
   }
 }
 
 async function round(){
-  phase='show';go.disabled=true;shopBtn.disabled=true;picks=[];replayBtn.hidden=true;
+  phase='show';go.disabled=true;shopBtn.disabled=true;dailyBtn.disabled=true;picks=[];replayBtn.hidden=true;
+  rnd=mode==='daily'?seeded('twin-cups-'+today()+'-'+dailyRound):Math.random;
   // old cups pop away
   if(cups.length){cups.forEach(c=>c.m.ring.visible=false);await stagger(cups,50,c=>tween(280,t=>{c.m.g.scale.setScalar(CUPS*(1-t));c.m.ball.scale.setScalar(1-t)},E.inBack))}
   build();lvlEl.textContent=level;
   cups.forEach(c=>c.m.g.scale.setScalar(0));
-  setStatus(`Seviye ${level}`,'Topların yerine iyi bak.');
+  setStatus(mode==='daily'?`Günlük tur ${dailyRound+1}/${DAILY_LEVELS.length}`:`Seviye ${level}`,'Topların yerine iyi bak.');
   await stagger(cups,70,c=>{SFX.pop();return tween(420,t=>c.m.g.scale.setScalar(CUPS*t),E.outBack)});
   await wait(250);
   const balls=cups.filter(c=>c.ball);
@@ -424,6 +437,7 @@ async function pick(c){
   const missed=cups.filter(x=>x.ball&&!picks.includes(x));
   if(missed.length){await wait(250);await Promise.all(missed.map(x=>{ringIn(x,0xffd23f);return openCup(x)}))}
   const hits=picks.filter(p=>p.ball).length;let gained=0,note='';
+  if(mode==='daily'){dailyResult(hits);return}
   if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;confetti();SFX.win()}
   else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);lives-=2-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
   // coins: the shop currency
@@ -434,7 +448,7 @@ async function pick(c){
   if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
   const head=hits===2?`İkisi de doğru! +${gained}`:hits===1?`Biri doğru. +${gained}`:'İkisi de kaçtı.';
   if(hits<2)replayBtn.hidden=false;
-  if(lives<=0){phase='over';SFX.over();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false;return}
+  if(lives<=0){phase='over';SFX.over();renderDaily();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false;return}
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=false;
 }
 
@@ -498,13 +512,52 @@ function confetti(){if(calm)return;const cols=['#e0302f','#2c6ae6','#ffd23f','#f
 function setStatus(a,b){statusEl.textContent='';statusEl.append(a);const s=document.createElement('small');s.textContent=b||'';statusEl.append(s);
   statusEl.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:250,easing:'ease-out'})}
 
+/* daily challenge: 5 seeded rounds per calendar day, one attempt, with a day streak */
+const DAILY_LEVELS=[2,4,6,8,10];
+const dailyBtn=document.getElementById('dailyBtn'),dailyInfo=document.getElementById('dailyInfo');
+let mode='normal',dailyRound=0,dailyHits=0;
+const dayKey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const today=()=>dayKey(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
+let daily={last:null,lastHits:0,streak:0};
+try{const d=JSON.parse(localStorage.getItem('twinCupsDaily')||'null');if(d)daily=Object.assign(daily,d)}catch(e){}
+const liveStreak=()=>daily.last===today()||daily.last===yesterday()?daily.streak:0;
+function renderDaily(){
+  const done=daily.last===today(),st=liveStreak();
+  dailyBtn.textContent=done?'Yarın yeni tur':'Oyna';
+  dailyBtn.disabled=done||!['idle','over'].includes(phase);
+  dailyInfo.innerHTML='';
+  if(st){const f=document.createElement('i');f.className='flame';dailyInfo.append(f)}
+  dailyInfo.append(done?`Bugün ${daily.lastHits}/10 top · Seri ${st} gün`:st?`Seri ${st} gün · bugün oynarsan devam eder`:'5 tur, bugün herkes aynı karıştırmayı oynuyor');
+}
+dailyBtn.addEventListener('click',()=>{
+  if(daily.last===today()||!['idle','over'].includes(phase))return;
+  SFX.unlock();mode='daily';dailyRound=0;dailyHits=0;level=DAILY_LEVELS[0];round();
+});
+function dailyResult(hits){
+  dailyHits+=hits;
+  const coinsWon=hits*3;if(coinsWon){wallet.coins+=coinsWon;saveWallet();renderCoins(true)}
+  if(hits===2){confetti();SFX.win();haptic('notification',{type:'SUCCESS'})}else{(hits?SFX.half:SFX.miss)();haptic('notification',{type:hits?'WARNING':'ERROR'});replayBtn.hidden=false}
+  const n=DAILY_LEVELS.length,head=hits===2?'İkisi de doğru!':hits===1?'Biri doğru.':'İkisi de kaçtı.';
+  if(dailyRound<n-1){setStatus(`${head} Günlük ${dailyRound+1}/${n}`,`Toplam ${dailyHits}/${(dailyRound+1)*2} top${coinsWon?` · +${coinsWon} jeton`:''}`);
+    phase='between';go.textContent='Sonraki günlük tur';go.disabled=false;return}
+  // finished: streak and reward
+  daily.streak=daily.last===yesterday()?daily.streak+1:1;daily.last=today();daily.lastHits=dailyHits;
+  try{localStorage.setItem('twinCupsDaily',JSON.stringify(daily))}catch(e){}
+  const reward=20+Math.min(30,5*(daily.streak-1));wallet.coins+=reward;saveWallet();renderCoins(true);popup(`+${reward} jeton`);
+  if(dailyHits>=8)confetti();
+  setStatus(`Günün sonucu: ${dailyHits}/10 top`,`Ödül +${reward} jeton · Seri ${daily.streak} gün · Yarın yeni tur`);
+  mode='normal';level=1;lvlEl.textContent=1;phase='over';go.textContent='Normal oyuna başla';go.disabled=false;shopBtn.disabled=false;renderDaily();
+}
+
 go.addEventListener('click',()=>{
   SFX.unlock();
+  if(mode==='daily'&&phase==='between'){dailyRound++;level=DAILY_LEVELS[dailyRound];round();return}
   if(phase==='idle'||phase==='over'){score=0;lives=3;streak=0;wins=0;level=1;scoreEl.textContent=0;lvlEl.textContent=1;renderLives()}
   if(['idle','over','between'].includes(phase))round();
 });
 
-renderLives();renderCoins();applyTable();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
+renderLives();renderCoins();renderDaily();applyTable();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
 }
 </script>
 

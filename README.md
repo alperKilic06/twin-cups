@@ -24,6 +24,12 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
   - Masa: Yeşil çuha, Gece mavisi (80), Kırmızı kadife (120), Ahşap masa (200)
 - Jeton, alınan ve seçili görünümler cihazda (localStorage) saklanır.
 
+## Günlük meydan okuma
+
+- Her gün 5 tur (seviye 2, 4, 6, 8, 10). Karıştırmalar tarihten üretilen tohumla yapıldığı için o gün herkes aynı turları oynar; günde bir deneme.
+- Doğru bilinen her top 3 jeton; günü bitirince 20 jeton + seri başına 5 (en fazla +30).
+- Art arda oynanan günler seri olarak sayılır; bir gün atlanırsa seri sıfırlanır. Durum cihazda saklanır.
+
 ## Yapı
 
 ```
