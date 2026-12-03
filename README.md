@@ -13,7 +13,7 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 - Seviye çarpanı `1 + (seviye − 1) × 0,25`. Seri bonusu (+%20/tur, en fazla ×2) ve 3 saniye altı seçimde +25 hız bonusu.
 - Seviye arttıkça karıştırma uzar ve hızlanır. 5. seviyeden sonra sıralar arası değişim, 9. seviyeden sonra iki sıranın komple yer değiştirmesi başlar.
 - 6 adımdan uzun karıştırmalarda son hamle ağır çekimde, kalp atışı sesiyle gelir.
-- Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır: bardaklar şeffaflaşır, toplar görünür ve arkalarında renkli bir iz bırakır (üst sıra sarı, alt sıra mavi); hamle sayacı ve kırmızı halkayla oyuncunun seçimi gösterilir.
+- Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır: bardaklar şeffaflaşır, toplar görünür ve arkalarında renkli bir iz bırakır (üst sıra sarı, alt sıra mavi); hamle sayacı ve kırmızı halkayla oyuncunun seçimi gösterilir. Masaya dokunmak tekrarı sona atlar, sağ üstteki "✕ Kapat" tekrarı kapatır; tekrar bitince masa 4 saniye sonra kendiliğinden normale döner.
 
 Kurallar oyunun ana ekranında değil, başlığın yanındaki **?** düğmesiyle açılan "Nasıl oynanır?" ekranında. Bu ekran ilk açılışta bir kez kendiliğinden gösterilir.
 

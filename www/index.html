@@ -51,6 +51,7 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#06281e;touch-action:manipulation}
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.rclose{position:absolute;right:10px;top:10px;z-index:4;border:0;background:#000b;color:#fff;font:700 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer}
 .replay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:#ffd23f;color:#2a2000;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 20px;border-radius:12px;box-shadow:0 3px 0 #b88a00,0 6px 18px #0006;cursor:pointer;white-space:nowrap}
 .slow{white-space:nowrap;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;background:#000b;color:#ffd23f;font:800 15px "Baloo 2",system-ui,sans-serif;padding:6px 12px;border-radius:10px;pointer-events:none}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
@@ -130,7 +131,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
@@ -466,6 +467,7 @@ async function shuffle(){
 }
 
 async function round(){
+  endReplayView();
   phase='show';go.disabled=true;shopBtn.disabled=true;dailyBtn.disabled=true;picks=[];replayBtn.hidden=true;
   rnd=mode==='daily'?seeded('twin-cups-'+today()+'-'+dailyRound):Math.random;
   // old cups pop away
@@ -493,6 +495,7 @@ async function round(){
 
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tapPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.7);
 renderer.domElement.addEventListener('pointerdown',e=>{
+  if(phase==='replay'){skipReplay();return}
   if(phase!=='pick')return;
   const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,camera);
@@ -546,29 +549,41 @@ function startTrails(){trails=cups.filter(c=>c.ball).map(c=>{const n=4000,pos=ne
   const line=new THREE.Points(geo,new THREE.PointsMaterial({color:c.m.r===0?0xffd23f:0x7fe7ff,size:7,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false}));scene.add(line);return {c,geo,pos,n,k:0,line}})}
 function tickTrails(){trails.forEach(t=>{if(t.k>=t.n)return;const p=t.c.m.g.position;t.pos.set([p.x,.06,p.z],t.k*3);t.k++;t.geo.setDrawRange(0,t.k);t.geo.attributes.position.needsUpdate=true})}
 function stopTrails(){trails.forEach(t=>{scene.remove(t.line);t.geo.dispose()});trails=[]}
+// skip: jump to the end of the replay; close: also clear the replay view right away
+const rcloseBtn=document.getElementById('rclose');
+let skipReq=false,replayEndT=0;
+function finishTweens(){tweens.forEach(w=>w.t0=-1e9)}
+function skipReplay(){if(phase!=='replay'||skipReq)return;skipReq=true;finishTweens()}
+function endReplayView(){clearTimeout(replayEndT);stopTrails();rcloseBtn.hidden=true;
+  cups.forEach(c=>{if(!c.ball)c.m.ring.visible=false});
+  if(phase!=='replay'&&statusEl.textContent.startsWith('İşte toplar'))setStatus('İşte toplar buradaydı','Devam etmek için alttaki düğmeye bas.')}
+rcloseBtn.addEventListener('click',()=>{if(phase==='replay'){skipReplay();closeReq=true}else endReplayView()});
+let closeReq=false;
 async function replay(){
   if(!replayLog||!['between','over'].includes(phase))return;
-  stopTrails();const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;shopBtn.disabled=true;
-  setStatus('Tekrar izleniyor','Bardaklar şeffaf: topları ve izledikleri yolu görebilirsin.');
+  endReplayView();skipReq=false;closeReq=false;
+  const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;shopBtn.disabled=true;rcloseBtn.hidden=false;
+  setStatus('Tekrar izleniyor','Atlamak için masaya dokun.');
   cups.forEach(c=>c.m.ring.visible=false);
   await Promise.all(cups.filter(c=>c.m.hinge.rotation.x<-.01).map(c=>closeCup(c,380)));
   // slide every cup back to where the shuffle started
   await Promise.all(cups.map((c,i)=>{const [r,col]=replayLog.start[i],x0=c.m.g.position.x,z0=c.m.g.position.z;c.row=r;c.col=col;
-    return tween(500,t=>c.m.g.position.set(x0+(COLX[col]-x0)*t,Math.sin(Math.PI*t)*.4,z0+(ROWZ[r]-z0)*t))}));
+    return tween(skipReq?1:500,t=>c.m.g.position.set(x0+(COLX[col]-x0)*t,Math.sin(Math.PI*t)*.4,z0+(ROWZ[r]-z0)*t))}));
   ghostCups(true);cups.forEach(c=>c.m.ball.visible=!!c.ball);
   cups.filter(c=>c.ball).forEach(c=>ringIn(c,0xffd23f));
-  const n=replayLog.steps.length;slowEl.textContent='Yavaş çekim';slowEl.hidden=false;await wait(700);
+  const n=replayLog.steps.length;slowEl.textContent='Yavaş çekim';slowEl.hidden=false;if(!skipReq)await wait(700);
   startTrails();const tr=setInterval(tickTrails,16);
-  for(let k=0;k<n;k++){const st=replayLog.steps[k],d=Math.max(650,st.d*2.4);slowEl.textContent=`Yavaş çekim · Hamle ${k+1}/${n}`;
-    SFX.swoosh(d);await Promise.all(st.pairs.map(([i,j])=>swapCups(cups[i],cups[j],d)));await wait(160)}
+  for(let k=0;k<n;k++){const st=replayLog.steps[k],d=skipReq?1:Math.max(650,st.d*2.4);slowEl.textContent=`Yavaş çekim · Hamle ${k+1}/${n}`;
+    if(!skipReq)SFX.swoosh(d);await Promise.all(st.pairs.map(([i,j])=>swapCups(cups[i],cups[j],d)));
+    if(skipReq){tickTrails();continue}await wait(160)}
   clearInterval(tr);slowEl.hidden=true;
+  cups.forEach(c=>{c.m.g.position.set(COLX[c.col],0,ROWZ[c.row]);c.m.g.rotation.set(0,0,0)});
   picks.filter(p=>!p.ball).forEach(p=>ringIn(p,0xff5a5a));
-  await wait(500);ghostCups(false);
+  if(!skipReq)await wait(500);ghostCups(false);
   SFX.open();await Promise.all(cups.filter(c=>c.ball).map(c=>openCup(c)));SFX.bounce();
   setStatus('İşte toplar buradaydı','Çizgiler topların yolu, kırmızı halka senin seçimin.');
   phase=prev;go.textContent=goTxt;go.disabled=false;shopBtn.disabled=false;replayBtn.hidden=false;
-  const clear=()=>{stopTrails();go.removeEventListener('click',clear);dailyBtn.removeEventListener('click',clear)};
-  go.addEventListener('click',clear);dailyBtn.addEventListener('click',clear);
+  if(closeReq)endReplayView();else replayEndT=setTimeout(endReplayView,4000);
 }
 replayBtn.addEventListener('click',()=>{SFX.unlock();replay()});
 
