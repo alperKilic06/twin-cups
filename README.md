@@ -14,7 +14,7 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 - Seviye arttıkça karıştırma uzar ve hızlanır. 5. seviyeden sonra sıralar arası değişim, 9. seviyeden sonra iki sıranın komple yer değiştirmesi başlar.
 - 6 adımdan uzun karıştırmalarda son hamle ağır çekimde, kalp atışı sesiyle gelir.
 - Üstteki ses ve göz simgelerinin yanındaki kırmızı çıkış simgesi: oyun sırasında başlangıç ekranına döner (en iyi skor kaydedilir). Başlangıç ekranında Android'de uygulamayı kapatır (@capacitor/app); iOS uygulamaların kendini kapatmasına izin vermediği için orada ve web'de nasıl çıkılacağını söyler. Günlük meydan okuma sürerken çıkış yapılmaz.
-- Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır: bardaklar şeffaflaşır, toplar görünür ve arkalarında renkli bir iz bırakır (üst sıra sarı, alt sıra mavi); hamle sayacı ve kırmızı halkayla oyuncunun seçimi gösterilir. Masaya dokunmak tekrarı sona atlar, sağ üstteki "✕ Kapat" tekrarı kapatır; tekrar bitince masa 4 saniye sonra kendiliğinden normale döner.
+- Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır: bardaklar şeffaflaşır, toplar görünür ve arkalarında kendi sırasının renginde bir iz bırakır (üst sıra kırmızı düz, alt sıra mavi kesikli, üçüncü sıra yeşil ince; izler hafif kaydırılmış ve koyu kenarlı, top da aynı renk halkayla işaretli); hamle sayacı ve beyaz halkayla oyuncunun seçimi gösterilir. Masaya dokunmak tekrarı sona atlar, sağ üstteki "✕ Kapat" tekrarı kapatır; tekrar bitince masa 4 saniye sonra kendiliğinden normale döner.
 
 Kurallar oyunun ana ekranında değil, başlığın yanındaki **?** düğmesiyle açılan "Nasıl oynanır?" ekranında. Bu ekran ilk açılışta bir kez kendiliğinden gösterilir.
 
