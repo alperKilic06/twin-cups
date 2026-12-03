@@ -81,7 +81,7 @@ npm run ios
 - Ekran dikey moda kilitli (Android manifest ve iOS Info.plist).
 - Telefon titreşimi (Capacitor Haptics): bardak seçince hafif, kazanınca başarı, kaybedince hata titreşimi. Tarayıcıda sessizce atlanır.
 - Durum çubuğu oyunun koyu yeşil rengine ayarlı.
-- Ses efektleri Web Audio ile kodda üretiliyor (ses dosyası yok): bardak belirme, açılma, kapanma, karıştırma hışırtısı, top sekmesi, seçim, kazanma/kaybetme ve oyun sonu. Masanın sol üstündeki "Ses" düğmesiyle kapatılır, tercih hatırlanır. iPhone'da sessiz moda alınmış telefonda ses çıkmaz.
+- Ses efektleri Web Audio ile kodda üretiliyor (ses dosyası yok): bardak belirme, açılma, kapanma, karıştırma hışırtısı, top sekmesi, seçim, kazanma/kaybetme ve oyun sonu. Sağ üstteki hoparlör simgesiyle kapatılır, tercih hatırlanır. iPhone'da sessiz moda alınmış telefonda ses çıkmaz.
 
 ## Sonraki adımlar
 
