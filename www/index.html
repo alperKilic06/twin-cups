@@ -719,11 +719,17 @@ function ghostCups(on){const mats=new Set();cups.forEach(c=>c.m.inner.traverse(o
   mats.forEach(m=>{if(on){m.userData.o=[m.transparent,m.opacity,m.depthWrite];m.transparent=true;m.opacity=.28;m.depthWrite=false}
     else if(m.userData.o){[m.transparent,m.opacity,m.depthWrite]=m.userData.o;delete m.userData.o}m.needsUpdate=true})}
 let trails=[];
-function startTrails(){trails=cups.filter(c=>c.ball).map(c=>{const n=4000,pos=new Float32Array(n*3),geo=new THREE.BufferGeometry();
+// each ball's path in its own cup row colour (top red, bottom blue, middle green), with a dark edge so it reads on any table.
+// The paths sit slightly apart and the bottom row's is dashed, so where two paths cross they stay tell-apart-able.
+const TRAIL=[0xff4040,0x3d9bff,0x3ee06e],TRAIL_OFF=[[0,-.11],[0,.11],[.11,0]];
+function startTrails(){trails=cups.filter(c=>c.ball).map(c=>{const r=c.m.r,n=4000,pos=new Float32Array(n*3),geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setDrawRange(0,0);
-  const line=new THREE.Points(geo,new THREE.PointsMaterial({color:[0xffd23f,0x7fe7ff,0x8dff8a][c.m.r],size:7,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false}));scene.add(line);return {c,geo,pos,n,k:0,line}})}
-function tickTrails(){trails.forEach(t=>{if(t.k>=t.n)return;const p=t.c.m.g.position;t.pos.set([p.x,.06,p.z],t.k*3);t.k++;t.geo.setDrawRange(0,t.k);t.geo.attributes.position.needsUpdate=true})}
-function stopTrails(){trails.forEach(t=>{scene.remove(t.line);t.geo.dispose()});trails=[]}
+  const edge=new THREE.Points(geo,new THREE.PointsMaterial({color:0x000000,size:r===2?8:11,sizeAttenuation:false,transparent:true,opacity:.45,depthWrite:false}));
+  const line=new THREE.Points(geo,new THREE.PointsMaterial({color:lin(TRAIL[r]),size:r===2?6:8,sizeAttenuation:false,transparent:true,opacity:.95,depthWrite:false}));
+  edge.renderOrder=1;line.renderOrder=2+r;scene.add(edge,line);return {c,r,geo,pos,n,k:0,f:0,line,edge}})}
+function tickTrails(){trails.forEach(t=>{t.f++;if(t.k>=t.n)return;if(t.r===1&&(t.f>>3)%2)return;if(t.r===2&&t.f%3)return;
+  const p=t.c.m.g.position,o=TRAIL_OFF[t.r];t.pos.set([p.x+o[0],.06+t.r*.01,p.z+o[1]],t.k*3);t.k++;t.geo.setDrawRange(0,t.k);t.geo.attributes.position.needsUpdate=true})}
+function stopTrails(){trails.forEach(t=>{scene.remove(t.line,t.edge);t.geo.dispose()});trails=[]}
 // skip: jump to the end of the replay; close: also clear the replay view right away
 const rcloseBtn=document.getElementById('rclose');
 let skipReq=false,replayEndT=0;
@@ -745,7 +751,7 @@ async function replay(){
   await Promise.all(cups.map((c,i)=>{const [r,col]=replayLog.start[i],x0=c.m.g.position.x,z0=c.m.g.position.z;c.row=r;c.col=col;
     return tween(skipReq?1:500,t=>c.m.g.position.set(x0+(COLX[col]-x0)*t,Math.sin(Math.PI*t)*.4,z0+(ROWZ[r]-z0)*t))}));
   ghostCups(true);cups.forEach(c=>c.m.ball.visible=!!c.ball);
-  cups.filter(c=>c.ball).forEach(c=>ringIn(c,0xffd23f));
+  cups.filter(c=>c.ball).forEach(c=>ringIn(c,TRAIL[c.m.r]));
   const n=replayLog.steps.length;slowEl.textContent='Yavaş çekim';slowEl.hidden=false;if(!skipReq)await wait(700);
   startTrails();const tr=setInterval(tickTrails,16);
   for(let k=0;k<n;k++){const st=replayLog.steps[k],d=skipReq?1:Math.max(650,st.d*2.4);slowEl.textContent=`Yavaş çekim · Hamle ${k+1}/${n}`;
@@ -753,10 +759,10 @@ async function replay(){
     if(skipReq){tickTrails();continue}await wait(160)}
   clearInterval(tr);slowEl.hidden=true;
   cups.forEach(c=>{c.m.g.position.set(COLX[c.col],0,ROWZ[c.row]);c.m.g.rotation.set(0,0,0)});
-  picks.filter(p=>!p.ball).forEach(p=>ringIn(p,0xff5a5a));
+  picks.filter(p=>!p.ball).forEach(p=>ringIn(p,0xffffff));
   if(!skipReq)await wait(500);ghostCups(false);
   SFX.open();await Promise.all(cups.filter(c=>c.ball).map(c=>openCup(c)));SFX.bounce();
-  setStatus('İşte toplar buradaydı','Çizgiler topların yolu, kırmızı halka senin seçimin.');
+  setStatus('İşte toplar buradaydı',NR===3?'Kırmızı yol üst, yeşil yol orta, mavi kesikli yol alt sıranın topu. Beyaz halka senin seçimin.':'Kırmızı yol üst sıranın, mavi kesikli yol alt sıranın topu. Beyaz halka senin seçimin.');
   phase=prev;go.textContent=goTxt;go.disabled=false;shopBtn.disabled=false;replayBtn.hidden=false;
   if(closeReq)endReplayView();else replayEndT=setTimeout(endReplayView,4000);
 }
