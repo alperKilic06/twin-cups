@@ -73,6 +73,19 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .go:active{transform:translateY(2px);box-shadow:0 2px 0 #b88a00}
 .go:disabled{opacity:.45;cursor:default}
 .help{font-size:14px;color:var(--mute);margin:0}
+.daily .lbbtn{background:#00000040;color:var(--ink);padding:0 12px}
+.namerow{display:flex;gap:8px;margin-bottom:12px}
+.namerow input{flex:1;min-width:0;height:44px;border-radius:12px;border:0;padding:0 12px;font:600 17px system-ui,sans-serif;background:#00000040;color:var(--ink)}
+.namerow input::placeholder{color:var(--mute)}
+.namerow button{border:0;background:var(--ball);color:#2a2000;font:800 16px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 16px;border-radius:12px;cursor:pointer}
+.lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lb li{display:grid;grid-template-columns:34px 1fr auto 64px;align-items:center;gap:8px;background:#00000030;border-radius:12px;padding:10px 12px;font:600 16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.lb li.me{box-shadow:inset 0 0 0 3px var(--ball)}
+.lb .rk{font:800 18px "Baloo 2",system-ui,sans-serif;color:var(--mute)}
+.lb li:nth-child(-n+3) .rk{color:var(--ball)}
+.lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .tm{color:var(--mute);text-align:right;font-size:14px}
+.lbmsg{color:var(--mute);font-size:15px;margin:8px 0}
 .daily{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#1d6b4f,#14583f);border-radius:14px;padding:10px 10px 10px 14px}
 .daily div{flex:1;display:flex;flex-direction:column;min-width:0}
 .daily b{font:800 18px/1.1 "Baloo 2",system-ui,sans-serif}
@@ -103,7 +116,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
     <button class="go" id="go">Başla</button>
   </div>
-  <div class="daily" id="dailyBox"><div><b>Günlük meydan okuma</b><span id="dailyInfo">5 tur, bugün herkes aynı karıştırmayı oynuyor</span></div><button id="dailyBtn">Oyna</button></div>
+  <div class="daily" id="dailyBox"><div><b>Günlük meydan okuma</b><span id="dailyInfo">5 tur, bugün herkes aynı karıştırmayı oynuyor</span></div><button class="lbbtn" id="lbBtn" aria-label="Bugünün sıralaması">Sıralama</button><button id="dailyBtn">Oyna</button></div>
   <p class="help">Kurallar: Her sırada bir top var. Tur başında toplar gösterilir, sonra bardaklar kapanıp karışır. Karıştırma bitince 2 bardağa dokun. İki top da doğruysa 100 puan ve bir üst seviye, biri doğruysa 30 puan (seviye çarpanıyla). Kaçırılan her top bir can götürür. Seviye arttıkça karıştırma uzar ve hızlanır; 5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir, 9. seviyeden sonra sıralar komple yer değiştirebilir. Sağ üstteki düğme kamerayı tam üstten ve eğik görünüm arasında değiştirir.</p>
 </div>
 
@@ -113,6 +126,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="tabs" id="tabs"><button data-t="cup" aria-pressed="true">Bardak</button><button data-t="ball" aria-pressed="false">Top</button><button data-t="table" aria-pressed="false">Masa</button></div>
     <div class="items" id="items"></div>
     <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5.</p>
+  </div>
+</div>
+<div class="sheet" id="lbSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="phead"><h2 id="lbTitle">Bugünün sıralaması</h2><button class="x" id="closeLb">Kapat</button></div>
+    <form class="namerow" id="nameForm"><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Oyuncu adın" aria-label="Oyuncu adın"><button>Kaydet</button></form>
+    <p class="lbmsg" id="lbMsg"></p>
+    <ol class="lb" id="lbList"></ol>
+    <p class="hint">Sıralama bilinen top sayısına göre, eşitlikte toplam seçim süresi kısa olan önde. Günde bir deneme, gece yarısı sıfırlanır.</p>
   </div>
 </div>
 <script src="vendor/three.min.js"></script>
@@ -426,6 +448,7 @@ async function pick(c){
   picks.push(c);ringIn(c,0xffffff);hop(c);SFX.select();haptic('impact',{style:'LIGHT'});
   if(picks.length<2)return;
   phase='reveal';
+  if(mode==='daily')dailyMs+=performance.now()-pickStart;
   const fast=performance.now()-pickStart<3000,L=P(level);
   await wait(320);
   for(const p of picks){
@@ -515,7 +538,7 @@ function setStatus(a,b){statusEl.textContent='';statusEl.append(a);const s=docum
 /* daily challenge: 5 seeded rounds per calendar day, one attempt, with a day streak */
 const DAILY_LEVELS=[2,4,6,8,10];
 const dailyBtn=document.getElementById('dailyBtn'),dailyInfo=document.getElementById('dailyInfo');
-let mode='normal',dailyRound=0,dailyHits=0;
+let mode='normal',dailyRound=0,dailyHits=0,dailyMs=0;
 const dayKey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const today=()=>dayKey(new Date());
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
@@ -532,7 +555,7 @@ function renderDaily(){
 }
 dailyBtn.addEventListener('click',()=>{
   if(daily.last===today()||!['idle','over'].includes(phase))return;
-  SFX.unlock();mode='daily';dailyRound=0;dailyHits=0;level=DAILY_LEVELS[0];round();
+  SFX.unlock();mode='daily';dailyRound=0;dailyHits=0;dailyMs=0;level=DAILY_LEVELS[0];round();
 });
 function dailyResult(hits){
   dailyHits+=hits;
@@ -542,13 +565,63 @@ function dailyResult(hits){
   if(dailyRound<n-1){setStatus(`${head} Günlük ${dailyRound+1}/${n}`,`Toplam ${dailyHits}/${(dailyRound+1)*2} top${coinsWon?` · +${coinsWon} jeton`:''}`);
     phase='between';go.textContent='Sonraki günlük tur';go.disabled=false;return}
   // finished: streak and reward
-  daily.streak=daily.last===yesterday()?daily.streak+1:1;daily.last=today();daily.lastHits=dailyHits;
-  try{localStorage.setItem('twinCupsDaily',JSON.stringify(daily))}catch(e){}
+  daily.streak=daily.last===yesterday()?daily.streak+1:1;daily.last=today();daily.lastHits=dailyHits;daily.lastMs=Math.round(dailyMs);
+  saveDaily();
   const reward=20+Math.min(30,5*(daily.streak-1));wallet.coins+=reward;saveWallet();renderCoins(true);popup(`+${reward} jeton`);
   if(dailyHits>=8)confetti();
   setStatus(`Günün sonucu: ${dailyHits}/10 top`,`Ödül +${reward} jeton · Seri ${daily.streak} gün · Yarın yeni tur`);
   mode='normal';level=1;lvlEl.textContent=1;phase='over';go.textContent='Normal oyuna başla';go.disabled=false;shopBtn.disabled=false;renderDaily();
+  setTimeout(()=>{if(me.name)lbSend().then(()=>openLb());else openLb(true)},1800);
 }
+
+/* online leaderboard for the daily challenge (Supabase REST, no SDK) */
+const LB={url:'',key:''}; // Supabase project URL and publishable (anon) key
+const lbOn=()=>!!(LB.url&&LB.key);
+const lbSheet=document.getElementById('lbSheet'),lbList=document.getElementById('lbList'),lbMsg=document.getElementById('lbMsg'),nameIn=document.getElementById('nameIn');
+let me={id:'',name:''};
+try{Object.assign(me,JSON.parse(localStorage.getItem('twinCupsPlayer')||'{}'))}catch(e){}
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const savePlayer=()=>{try{localStorage.setItem('twinCupsPlayer',JSON.stringify(me))}catch(e){}};
+if(!me.id){me.id=uuid();savePlayer()}
+const saveDaily=()=>{try{localStorage.setItem('twinCupsDaily',JSON.stringify(daily))}catch(e){}};
+function lbHeaders(){const h={apikey:LB.key,'Content-Type':'application/json'};if(!LB.key.startsWith('sb_'))h.Authorization='Bearer '+LB.key;return h}
+async function lbSend(){
+  if(!lbOn()||!me.name||!daily.last||daily.sent===daily.last)return;
+  try{
+    const r=await fetch(LB.url+'/rest/v1/daily_scores',{method:'POST',headers:Object.assign(lbHeaders(),{Prefer:'return=minimal'}),
+      body:JSON.stringify({day:daily.last,player_id:me.id,name:me.name,hits:daily.lastHits,ms:Math.max(1500,daily.lastMs||0)})});
+    if(r.ok||r.status===409){daily.sent=daily.last;saveDaily()}
+  }catch(e){}
+}
+async function lbLoad(){
+  lbList.innerHTML='';
+  if(!lbOn()){lbMsg.textContent='Sıralama henüz sunucuya bağlanmadı.';return}
+  lbMsg.textContent='Yükleniyor…';
+  try{
+    const r=await fetch(LB.url+'/rest/v1/daily_scores?select=player_id,name,hits,ms&day=eq.'+today()+'&order=hits.desc,ms.asc,created_at.asc&limit=100',{headers:lbHeaders()});
+    if(!r.ok)throw 0;
+    const rows=await r.json();
+    lbMsg.textContent=rows.length?'':'Bugün henüz kimse bitirmedi. İlk sen ol!';
+    rows.forEach((x,i)=>{const li=document.createElement('li');if(x.player_id===me.id)li.className='me';
+      const c=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;li.append(e)};
+      c('rk',i+1);c('nm',x.name);c('ht',x.hits+'/10');c('tm',(x.ms/1000).toFixed(1)+' sn');lbList.append(li)});
+    const mine=rows.findIndex(x=>x.player_id===me.id);
+    if(mine>=0)lbMsg.textContent=`Bugün ${rows.length} oyuncu arasında ${mine+1}. sıradasın.`;
+    else if(daily.last===today())lbMsg.textContent+=(lbMsg.textContent?' ':'')+(me.name?'Sonucun gönderilemedi, internet bağlantını kontrol et.':'Sıralamaya girmek için adını yaz.');
+  }catch(e){lbMsg.textContent='Sıralama yüklenemedi. İnternet bağlantını kontrol et.'}
+}
+function openLb(askName){nameIn.value=me.name;lbSheet.hidden=false;lbLoad();if(askName||!me.name)nameIn.focus()}
+function closeLb(){lbSheet.hidden=true}
+document.getElementById('lbBtn').addEventListener('click',()=>openLb());
+document.getElementById('closeLb').addEventListener('click',closeLb);
+lbSheet.addEventListener('click',e=>{if(e.target===lbSheet)closeLb()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeLb()});
+document.getElementById('nameForm').addEventListener('submit',async e=>{
+  e.preventDefault();const n=nameIn.value.replace(/\s+/g,' ').trim();
+  if(n.length<2){lbMsg.textContent='Ad en az 2 harf olmalı.';return}
+  me.name=n.slice(0,16);savePlayer();nameIn.blur();await lbSend();lbLoad();
+});
+lbSend();
 
 go.addEventListener('click',()=>{
   SFX.unlock();
