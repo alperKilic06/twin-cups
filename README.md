@@ -34,7 +34,8 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 
 - Günlük turlar bitince oyuncu bir ad yazar (2–16 harf) ve sonucu sunucuya gider. "Sıralama" düğmesi o günün listesini açar: önce bilinen top sayısı, eşitlikte toplam seçim süresi.
 - Oyuncu kimliği cihazda üretilen rastgele bir UUID'dir; hesap açmak gerekmez.
-- Kurulum: Supabase'te bir proje açın, `supabase/daily_scores.sql` dosyasını SQL Editor'da çalıştırın, sonra Project Settings > API Keys'teki proje adresini ve publishable (anon) anahtarı `www/index.html` içindeki `const LB={url:'',key:''}` satırına yazın. Bu anahtar herkese açık olmak için tasarlanmıştır; tablo yalnızca okuma ve bugünün sonucunu ekleme izni verir.
+- Her ad (büyük/küçük harf farkı gözetmeden) onu ilk alan oyuncuya kalıcı olarak ait olur; başka bir oyuncu aynı adı seçemez.
+- Kurulum: Supabase'te bir proje açın, `supabase/daily_scores.sql` ve ardından `supabase/unique_names.sql` dosyalarını SQL Editor'da çalıştırın, sonra Project Settings > API Keys'teki proje adresini ve publishable (anon) anahtarı `www/index.html` içindeki `const LB={url:'',key:''}` satırına yazın. Bu anahtar herkese açık olmak için tasarlanmıştır; tablo yalnızca okuma ve bugünün sonucunu ekleme izni verir.
 - Sınır: sonuçlar tarayıcıdan gönderildiği için kararlı biri sahte skor yollayabilir. Mağazaya çıkmadan önce sonucu sunucuda doğrulayan bir Edge Function eklenebilir.
 
 ## Yapı
