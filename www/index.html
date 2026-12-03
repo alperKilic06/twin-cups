@@ -52,7 +52,7 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 .replay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:#ffd23f;color:#2a2000;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 20px;border-radius:12px;box-shadow:0 3px 0 #b88a00,0 6px 18px #0006;cursor:pointer;white-space:nowrap}
-.slow{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:3;background:#000b;color:#ffd23f;font:800 15px "Baloo 2",system-ui,sans-serif;padding:6px 12px;border-radius:10px;pointer-events:none}
+.slow{white-space:nowrap;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;background:#000b;color:#ffd23f;font:800 15px "Baloo 2",system-ui,sans-serif;padding:6px 12px;border-radius:10px;pointer-events:none}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .pop{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:800 44px/1 "Baloo 2",system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;white-space:nowrap}
 .cf{position:absolute;left:50%;top:40%;width:10px;height:14px;border-radius:2px}
@@ -536,23 +536,39 @@ async function pick(c){
 
 /* slow-motion replay of the last shuffle */
 const replayBtn=document.getElementById('replay'),slowEl=document.getElementById('slow');
+// replay helpers: see-through cups and a glowing trail behind each ball
+function ghostCups(on){const mats=new Set();cups.forEach(c=>c.m.inner.traverse(o=>{if(o.isMesh&&o!==c.m.hit)[].concat(o.material).forEach(m=>mats.add(m))}));
+  mats.forEach(m=>{if(on){m.userData.o=[m.transparent,m.opacity,m.depthWrite];m.transparent=true;m.opacity=.28;m.depthWrite=false}
+    else if(m.userData.o){[m.transparent,m.opacity,m.depthWrite]=m.userData.o;delete m.userData.o}m.needsUpdate=true})}
+let trails=[];
+function startTrails(){trails=cups.filter(c=>c.ball).map(c=>{const n=4000,pos=new Float32Array(n*3),geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setDrawRange(0,0);
+  const line=new THREE.Points(geo,new THREE.PointsMaterial({color:c.m.r===0?0xffd23f:0x7fe7ff,size:7,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false}));scene.add(line);return {c,geo,pos,n,k:0,line}})}
+function tickTrails(){trails.forEach(t=>{if(t.k>=t.n)return;const p=t.c.m.g.position;t.pos.set([p.x,.06,p.z],t.k*3);t.k++;t.geo.setDrawRange(0,t.k);t.geo.attributes.position.needsUpdate=true})}
+function stopTrails(){trails.forEach(t=>{scene.remove(t.line);t.geo.dispose()});trails=[]}
 async function replay(){
   if(!replayLog||!['between','over'].includes(phase))return;
-  const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;shopBtn.disabled=true;
-  setStatus('Tekrar izleniyor','Sarı halkalar topların yolunu gösteriyor.');
+  stopTrails();const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;shopBtn.disabled=true;
+  setStatus('Tekrar izleniyor','Bardaklar şeffaf: topları ve izledikleri yolu görebilirsin.');
   cups.forEach(c=>c.m.ring.visible=false);
   await Promise.all(cups.filter(c=>c.m.hinge.rotation.x<-.01).map(c=>closeCup(c,380)));
   // slide every cup back to where the shuffle started
   await Promise.all(cups.map((c,i)=>{const [r,col]=replayLog.start[i],x0=c.m.g.position.x,z0=c.m.g.position.z;c.row=r;c.col=col;
     return tween(500,t=>c.m.g.position.set(x0+(COLX[col]-x0)*t,Math.sin(Math.PI*t)*.4,z0+(ROWZ[r]-z0)*t))}));
+  ghostCups(true);cups.forEach(c=>c.m.ball.visible=!!c.ball);
   cups.filter(c=>c.ball).forEach(c=>ringIn(c,0xffd23f));
-  slowEl.hidden=false;await wait(500);
-  for(const st of replayLog.steps){const d=Math.max(500,st.d*2.2);SFX.swoosh(d);await Promise.all(st.pairs.map(([i,j])=>swapCups(cups[i],cups[j],d)));await wait(80)}
-  slowEl.hidden=true;
+  const n=replayLog.steps.length;slowEl.textContent='Yavaş çekim';slowEl.hidden=false;await wait(700);
+  startTrails();const tr=setInterval(tickTrails,16);
+  for(let k=0;k<n;k++){const st=replayLog.steps[k],d=Math.max(650,st.d*2.4);slowEl.textContent=`Yavaş çekim · Hamle ${k+1}/${n}`;
+    SFX.swoosh(d);await Promise.all(st.pairs.map(([i,j])=>swapCups(cups[i],cups[j],d)));await wait(160)}
+  clearInterval(tr);slowEl.hidden=true;
   picks.filter(p=>!p.ball).forEach(p=>ringIn(p,0xff5a5a));
+  await wait(500);ghostCups(false);
   SFX.open();await Promise.all(cups.filter(c=>c.ball).map(c=>openCup(c)));SFX.bounce();
-  setStatus('İşte toplar buradaydı','Kırmızı halka senin seçimin. Bir dahakine yakalarsın!');
+  setStatus('İşte toplar buradaydı','Çizgiler topların yolu, kırmızı halka senin seçimin.');
   phase=prev;go.textContent=goTxt;go.disabled=false;shopBtn.disabled=false;replayBtn.hidden=false;
+  const clear=()=>{stopTrails();go.removeEventListener('click',clear);dailyBtn.removeEventListener('click',clear)};
+  go.addEventListener('click',clear);dailyBtn.addEventListener('click',clear);
 }
 replayBtn.addEventListener('click',()=>{SFX.unlock();replay()});
 
