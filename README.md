@@ -16,22 +16,48 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 ## Yapı
 
 ```
-www/
-  index.html          Oyunun tamamı (HTML + CSS + JS, Three.js r128)
-  vendor/three.min.js Three.js r128 (MIT, bkz. three.LICENSE), uygulama çevrimdışı çalışsın diye yerel
+www/                  Oyunun kendisi (HTML + CSS + JS, Three.js r128), Capacitor bunu uygulamaya gömer
+  vendor/three.min.js Three.js r128 (MIT, bkz. three.LICENSE)
+  fonts/              Baloo 2 yazı tipi (OFL), uygulama internetsiz çalışsın diye yerel
+android/              Capacitor Android projesi (Android Studio ile açılır)
+ios/                  Capacitor iOS projesi (Xcode ile açılır, Swift Package Manager kullanır)
+capacitor.config.json Uygulama kimliği, adı ve renkleri
 ```
 
-## Yerelde çalıştırma
+Uygulama kimliği (bundle ID / application ID): `com.alperkilic.twincups`. Mağazaya yüklemeden önce değiştirilecekse şimdi değiştirmek en kolayı.
+
+## Gereksinimler
+
+- Node.js 24 veya üstü (Capacitor 9 bunu istiyor)
+- Android için Android Studio (güncel sürüm, Android SDK ile)
+- iOS için macOS üzerinde Xcode (güncel sürüm)
+
+## Çalıştırma
 
 ```bash
-npx http-server www -p 8080
-# tarayıcıda http://localhost:8080
+npm install
+
+# Tarayıcıda dene
+npm run serve            # http://localhost:8080
+
+# Android: www/ içeriğini kopyalar ve Android Studio'yu açar
+npm run android
+
+# iOS (sadece macOS): www/ içeriğini kopyalar ve Xcode'u açar
+npm run ios
 ```
+
+`www/` içinde bir değişiklik yaptıktan sonra `npm run sync` ile iki projeye de kopyalanır.
+
+## Uygulamaya özel davranışlar
+
+- Ekran dikey moda kilitli (Android manifest ve iOS Info.plist).
+- Telefon titreşimi (Capacitor Haptics): bardak seçince hafif, kazanınca başarı, kaybedince hata titreşimi. Tarayıcıda sessizce atlanır.
+- Durum çubuğu oyunun koyu yeşil rengine ayarlı.
 
 ## Sonraki adımlar
 
-1. Capacitor ile `www/` klasörünü iOS ve Android projelerine sarmak (`@capacitor/core`, `@capacitor/ios`, `@capacitor/android`).
-2. Gerçek cihazlarda performans testi (özellikle eski Android telefonlar).
-3. Baloo 2 yazı tipini Google Fonts yerine yerel dosya olarak eklemek (çevrimdışı kullanım için).
-4. Ses efektleri, titreşim (haptics), skor tablosu.
-5. TestFlight ve Google Play iç test kanalı.
+1. Gerçek cihazlarda performans testi (özellikle eski Android telefonlar).
+2. Uygulama ikonu ve açılış ekranı (`@capacitor/assets` ile tek görselden üretilebilir).
+3. Ses efektleri, skor tablosu.
+4. TestFlight ve Google Play iç test kanalı.

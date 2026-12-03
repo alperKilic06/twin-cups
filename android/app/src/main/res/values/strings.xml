@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Twin Cups</string>
+    <string name="title_activity_main">Twin Cups</string>
+    <string name="package_name">com.alperkilic.twincups</string>
+    <string name="custom_url_scheme">com.alperkilic.twincups</string>
+</resources>
