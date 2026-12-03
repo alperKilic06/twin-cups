@@ -133,7 +133,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div class="wrap">
   <div class="top">
-    <div class="brand"><h1>Twin Cups</h1><div class="icons"><button class="ibtn qx" id="quitBtn" hidden aria-label="Oyundan çık" title="Oyundan çık"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></button>
+    <div class="brand"><h1>Twin Cups</h1><div class="icons"><button class="ibtn qx" id="quitBtn" aria-label="Oyundan çık" title="Oyundan çık"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></button>
       <button class="ibtn" id="mute" aria-pressed="false" aria-label="Ses" title="Ses"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
       <button class="ibtn" id="view" aria-label="Kamera açısı: Üstten" title="Kamera açısı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button class="ibtn" id="helpBtn" aria-label="Nasıl oynanır?" title="Nasıl oynanır?"><span>?</span></button>
@@ -605,15 +605,22 @@ modesEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b
   setStatus({classic:'Klasik',time:'60 saniye',one:'Tek can',duel:'Düello'}[gm],{classic:'3 can, kazandıkça zorlaşır.',time:'60 saniyede olabildiğince çok puan topla. Can yok, turlar kendiliğinden başlar.',one:'Tek hata oyunu bitirir ama puanlar ×1.5.',duel:'Aynı telefonda iki kişi sırayla oynar. İkinize de aynı karıştırmalar, 5\'er tur.'}[gm]);
   if(phase==='over'){phase='idle';go.textContent='Başla'}});
 function renderModes(){[...modesEl.children].forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.m===gm));b.disabled=!['idle','over'].includes(phase)})}
-function renderQuit(){renderModes();const on=mode==='normal'&&['show','shuffle','pick','joker','reveal','between'].includes(phase);quitBtn.hidden=!on;
+const inGame=()=>['show','shuffle','pick','joker','reveal','between'].includes(phase);
+function renderQuit(){renderModes();const g=mode==='normal'&&inGame();quitBtn.setAttribute('aria-label',g?'Oyundan çık':'Uygulamadan çık');quitBtn.title=quitBtn.getAttribute('aria-label');
 }
 setInterval(renderQuit,200);
-quitBtn.addEventListener('click',()=>{if(quitBtn.hidden||mode!=='normal')return;quitGame()});
+// during a game: back to the start screen. On the start screen: close the app where the platform allows it.
+// Android can close itself (@capacitor/app); iOS apps are not allowed to, and a browser tab can't close itself either.
+quitBtn.addEventListener('click',()=>{
+  if(inGame()){if(mode==='normal')quitGame();else toast('Günlük meydan okuma bitince çıkabilirsin');return}
+  const C=window.Capacitor,A=C&&C.Plugins&&C.Plugins.App;
+  if(A&&C.getPlatform&&C.getPlatform()==='android'){A.exitApp();return}
+  toast(C&&C.isNativePlatform&&C.isNativePlatform()?'Çıkmak için ekranın altından yukarı kaydır':'Çıkmak için sekmeyi kapat')});
 function quitGame(){
   saveBest();
   gameToken++;finishTweens();zoom=1;setCam();slowEl.hidden=true;stopTimer();timeLeft=60;duel=null;
   endReplayView();phase='idle';mode='normal';picks=[];score=0;lives=3;streak=0;wins=0;level=1;
-  lives=gm==='one'?1:3;scoreEl.textContent=0;lvlEl.textContent=1;renderLives();replayBtn.hidden=true;jokerBtn.hidden=true;quitBtn.hidden=true;
+  lives=gm==='one'?1:3;scoreEl.textContent=0;lvlEl.textContent=1;renderLives();replayBtn.hidden=true;jokerBtn.hidden=true;
   rnd=Math.random;build();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
   go.textContent='Başla';go.disabled=false;shopBtn.disabled=false;renderDaily();
   setStatus('İki topu takip et','Üst sıradaki ve alt sıradaki top aynı anda karışacak.');SFX.select();
