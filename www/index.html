@@ -35,6 +35,8 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 .view,.mute{position:absolute;right:10px;top:10px;border:0;background:#000a;color:#fff;font:600 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer;z-index:3}
 .mute{right:auto;left:10px}
+.replay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:#ffd23f;color:#2a2000;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 20px;border-radius:12px;box-shadow:0 3px 0 #b88a00,0 6px 18px #0006;cursor:pointer;white-space:nowrap}
+.slow{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:3;background:#000b;color:#ffd23f;font:800 15px "Baloo 2",system-ui,sans-serif;padding:6px 12px;border-radius:10px;pointer-events:none}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .pop{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:800 44px/1 "Baloo 2",system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;white-space:nowrap}
 .cf{position:absolute;left:50%;top:40%;width:10px;height:14px;border-radius:2px}
@@ -65,7 +67,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><button class="mute" id="mute" aria-pressed="false">Ses: Açık</button><button class="view" id="view">Görünüm: Üstten</button></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><button class="mute" id="mute" aria-pressed="false">Ses: Açık</button><button class="view" id="view">Görünüm: Üstten</button><button class="replay" id="replay" hidden>Topun yolunu izle</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="go" id="go">Başla</button>
@@ -116,6 +118,7 @@ const prof=[[0,1.62],[.58,1.62],[.62,1.56],[.88,.14],[.95,.06],[.93,0],[.86,0],[
 const cupGeo=new THREE.LatheGeometry(prof,48);
 const bandGeo=new THREE.CylinderGeometry(.745,.8,.26,48,1,true);
 const ringGeo=new THREE.TorusGeometry(1.02,.06,10,48);
+const hitGeo=new THREE.CylinderGeometry(.75,1,1.7,16),hitMat=new THREE.MeshBasicMaterial({visible:false});
 const ballGeo=new THREE.SphereGeometry(.38,32,20);
 const bandMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,side:THREE.DoubleSide});
 const ballMat=new THREE.MeshStandardMaterial({color:lin(0xffcc22),roughness:.3,metalness:.05});
@@ -126,11 +129,13 @@ function makeCup(r){
   const g=new THREE.Group(), hinge=new THREE.Group(), inner=new THREE.Group();
   hinge.position.z=-.92;inner.position.z=.92;
   const body=new THREE.Mesh(cupGeo,cupMats[r]);body.castShadow=true;inner.add(body);
+  // invisible, slightly larger tap target: easier to hit than the cup mesh itself
+  const hit=new THREE.Mesh(hitGeo,hitMat);hit.position.y=.85;inner.add(hit);
   const band=new THREE.Mesh(bandGeo,bandMat);band.position.y=.82;band.castShadow=true;inner.add(band);
   hinge.add(inner);g.add(hinge);g.scale.setScalar(CUPS);
   const ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffffff}));ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
   const ball=new THREE.Mesh(ballGeo,ballMat);ball.castShadow=true;ball.visible=false;scene.add(ball);
-  scene.add(g);return {g,hinge,ring,ball,body,ballY:.38};
+  scene.add(g);return {g,hinge,ring,ball,body,hit,ballY:.38};
 }
 
 function resize(){const w=board.clientWidth,h=board.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();setCam()}
@@ -199,6 +204,7 @@ const SFX=(()=>{
     win(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,{type:'triangle',vol:.16,delay:i*.09}));tone(1568,.35,{vol:.06,delay:.36})},
     half(){tone(523,.16,{type:'triangle',vol:.14});tone(587,.22,{type:'triangle',vol:.12,delay:.14})},
     miss(){tone(330,.22,{type:'sawtooth',vol:.06,to:300});tone(247,.35,{type:'sawtooth',vol:.06,to:220,delay:.2})},
+    heart(){tone(70,.12,{vol:.5});tone(58,.16,{vol:.4,delay:.2})},
     over(){[392,330,262,196].forEach((f,i)=>tone(f,.3,{type:'triangle',vol:.14,delay:i*.18}))}
   };
 })();
@@ -227,12 +233,12 @@ function renderLives(){livesEl.innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':
 function clearCups(){cups.forEach(c=>scene.remove(c.m.g,c.m.ring,c.m.ball));cups=[]}
 function build(){
   clearCups();
-  for(let r=0;r<2;r++)for(let col=0;col<3;col++){const m=makeCup(r);m.g.position.set(COLX[col],0,ROWZ[r]);m.body.userData.id=cups.length;cups.push({m,row:r,col,ball:false})}
+  for(let r=0;r<2;r++)for(let col=0;col<3;col++){const m=makeCup(r);m.g.position.set(COLX[col],0,ROWZ[r]);m.hit.userData.id=cups.length;cups.push({m,row:r,col,ball:false})}
   [0,1].forEach(r=>{const row=cups.filter(c=>c.row===r);const c=row[Math.random()*3|0];c.ball=true;c.m.ball.visible=true});
 }
 
 // both cups orbit their midpoint in the same direction and lean into the move
-function swap(a,b,d){
+function swapCups(a,b,d){
   const pa=new THREE.Vector3(COLX[a.col],0,ROWZ[a.row]),pb=new THREE.Vector3(COLX[b.col],0,ROWZ[b.row]);
   const m=pa.clone().add(pb).multiplyScalar(.5),v=pa.clone().sub(m),n=new THREE.Vector3(-v.z,0,v.x).normalize().multiplyScalar(Math.min(v.length(),.9));
   [a.row,a.col,b.row,b.col]=[b.row,b.col,a.row,a.col];
@@ -242,22 +248,27 @@ function swap(a,b,d){
     b.m.g.position.set(m.x-v.x*c-n.x*s,h,m.z-v.z*c-n.z*s);b.m.g.rotation.set(-vz*k,0,vx*k);});
 }
 function pairInRow(r){const i=Math.random()*3|0;let j=Math.random()*2|0;if(j>=i)j++;return [at(r,i),at(r,j)]}
+// every shuffle is recorded so a missed round can be replayed in slow motion
+let replayLog=null;
 async function shuffle(){
   const L=P(level),d=L.dur;
+  replayLog={start:cups.map(c=>[c.row,c.col]),steps:[]};
   for(let s=0;s<L.steps;s++){
-    const an=[];
+    const an=[],pairs=[],last=s===L.steps-1&&L.steps>=6,dd=last?d*1.8:d;
+    if(last){setStatus('Son hamle!','Gözünü ayırma.');SFX.heart();dolly(.86,300);await wait(380)}
+    const swap=(a,b)=>{pairs.push([cups.indexOf(a),cups.indexOf(b)]);return swapCups(a,b,dd)};
     if(Math.random()<L.rowSwap){for(let col=0;col<3;col++)an.push(swap(at(0,col),at(1,col),d))}
     else if(Math.random()<L.cross){
       const a=at(0,Math.random()*3|0),b=at(1,Math.random()*3|0);an.push(swap(a,b,d));
       const r=Math.random()<.5?1:0,rest=cups.filter(c=>c.row===r&&c!==a&&c!==b);if(rest.length>1)an.push(swap(rest[0],rest[1],d));
     }else{const idle=Math.random()<L.idle?(Math.random()*2|0):-1;for(let r=0;r<2;r++)if(r!==idle){const [a,b]=pairInRow(r);an.push(swap(a,b,d))}}
-    SFX.swoosh(d);
+    SFX.swoosh(dd);replayLog.steps.push({d:dd,pairs});
     await Promise.all(an);await wait(40);
   }
 }
 
 async function round(){
-  phase='show';go.disabled=true;picks=[];
+  phase='show';go.disabled=true;picks=[];replayBtn.hidden=true;
   // old cups pop away
   if(cups.length){cups.forEach(c=>c.m.ring.visible=false);await stagger(cups,50,c=>tween(280,t=>{c.m.g.scale.setScalar(CUPS*(1-t));c.m.ball.scale.setScalar(1-t)},E.inBack))}
   build();lvlEl.textContent=level;
@@ -286,7 +297,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(phase!=='pick')return;
   const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,camera);
-  const hit=ray.intersectObjects(cups.map(c=>c.m.body))[0];
+  const hit=ray.intersectObjects(cups.map(c=>c.m.hit))[0];
   if(hit)pick(cups[hit.object.userData.id]);
 });
 
@@ -312,9 +323,32 @@ async function pick(c){
   countUp(score,score+gained);score+=gained;renderLives();
   if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
   const head=hits===2?`İkisi de doğru! +${gained}`:hits===1?`Biri doğru. +${gained}`:'İkisi de kaçtı.';
+  if(hits<2)replayBtn.hidden=false;
   if(lives<=0){phase='over';SFX.over();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;return}
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;
 }
+
+/* slow-motion replay of the last shuffle */
+const replayBtn=document.getElementById('replay'),slowEl=document.getElementById('slow');
+async function replay(){
+  if(!replayLog||!['between','over'].includes(phase))return;
+  const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;
+  setStatus('Tekrar izleniyor','Sarı halkalar topların yolunu gösteriyor.');
+  cups.forEach(c=>c.m.ring.visible=false);
+  await Promise.all(cups.filter(c=>c.m.hinge.rotation.x<-.01).map(c=>closeCup(c,380)));
+  // slide every cup back to where the shuffle started
+  await Promise.all(cups.map((c,i)=>{const [r,col]=replayLog.start[i],x0=c.m.g.position.x,z0=c.m.g.position.z;c.row=r;c.col=col;
+    return tween(500,t=>c.m.g.position.set(x0+(COLX[col]-x0)*t,Math.sin(Math.PI*t)*.4,z0+(ROWZ[r]-z0)*t))}));
+  cups.filter(c=>c.ball).forEach(c=>ringIn(c,0xffd23f));
+  slowEl.hidden=false;await wait(500);
+  for(const st of replayLog.steps){const d=Math.max(500,st.d*2.2);SFX.swoosh(d);await Promise.all(st.pairs.map(([i,j])=>swapCups(cups[i],cups[j],d)));await wait(80)}
+  slowEl.hidden=true;
+  picks.filter(p=>!p.ball).forEach(p=>ringIn(p,0xff5a5a));
+  SFX.open();await Promise.all(cups.filter(c=>c.ball).map(c=>openCup(c)));SFX.bounce();
+  setStatus('İşte toplar buradaydı','Kırmızı halka senin seçimin. Bir dahakine yakalarsın!');
+  phase=prev;go.textContent=goTxt;go.disabled=false;replayBtn.hidden=false;
+}
+replayBtn.addEventListener('click',()=>{SFX.unlock();replay()});
 
 /* HUD effects */
 function countUp(a,b){if(a===b){scoreEl.textContent=b;return}tween(600,t=>{scoreEl.textContent=Math.round(a+(b-a)*t)},E.io)}

@@ -12,6 +12,8 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 - Kaçırılan her top bir can götürür, başta 3 can var.
 - Seviye çarpanı `1 + (seviye − 1) × 0,25`. Seri bonusu (+%20/tur, en fazla ×2) ve 3 saniye altı seçimde +25 hız bonusu.
 - Seviye arttıkça karıştırma uzar ve hızlanır. 5. seviyeden sonra sıralar arası değişim, 9. seviyeden sonra iki sıranın komple yer değiştirmesi başlar.
+- 6 adımdan uzun karıştırmalarda son hamle ağır çekimde, kalp atışı sesiyle gelir.
+- Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır; sarı halkalar topları takip eder, kırmızı halka oyuncunun seçimidir.
 
 ## Yapı
 
