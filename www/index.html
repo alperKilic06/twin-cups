@@ -24,7 +24,17 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
 .brand{display:flex;align-items:center;gap:10px}
-.qbtn{border:0;width:34px;height:34px;border-radius:50%;background:#ffffff1f;color:var(--ink);font:800 19px/1 "Baloo 2",system-ui,sans-serif;cursor:pointer;flex:none}
+.brand{flex:1 1 100%;justify-content:space-between}
+.icons{display:flex;gap:8px}
+.ibtn{border:0;width:40px;height:40px;border-radius:12px;background:#ffffff1a;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.ibtn:active{transform:scale(.94)}
+.ibtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn .spk{fill:currentColor;stroke:none}
+.ibtn .off,.ibtn[aria-pressed=true] .on{display:none}
+.ibtn[aria-pressed=true] .off{display:inline}
+.ibtn[aria-pressed=true]{color:var(--mute)}
+.ibtn span{font:800 21px/1 "Baloo 2",system-ui,sans-serif}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:#000b;color:#fff;font:600 14px system-ui,sans-serif;padding:7px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
 .howto h3{font:800 19px/1.2 "Baloo 2",system-ui,sans-serif;margin:16px 0 6px}
 .howto ol,.howto ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:5px}
 .howto li{font-size:15px;line-height:1.45}
@@ -41,8 +51,6 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#06281e;touch-action:manipulation}
 .board canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .board .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
-.view,.mute{position:absolute;right:10px;top:10px;border:0;background:#000a;color:#fff;font:600 14px system-ui,sans-serif;height:36px;padding:0 12px;border-radius:10px;cursor:pointer;z-index:3}
-.mute{right:auto;left:10px}
 .replay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:#ffd23f;color:#2a2000;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 20px;border-radius:12px;box-shadow:0 3px 0 #b88a00,0 6px 18px #0006;cursor:pointer;white-space:nowrap}
 .slow{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:3;background:#000b;color:#ffd23f;font:800 15px "Baloo 2",system-ui,sans-serif;padding:6px 12px;border-radius:10px;pointer-events:none}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
@@ -110,7 +118,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 <div class="wrap">
   <div class="top">
-    <div class="brand"><h1>Twin Cups</h1><button class="qbtn" id="helpBtn" aria-label="Nasıl oynanır?">?</button></div>
+    <div class="brand"><h1>Twin Cups</h1><div class="icons">
+      <button class="ibtn" id="mute" aria-pressed="false" aria-label="Ses" title="Ses"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
+      <button class="ibtn" id="view" aria-label="Kamera açısı: Üstten" title="Kamera açısı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="ibtn" id="helpBtn" aria-label="Nasıl oynanır?" title="Nasıl oynanır?"><span>?</span></button>
+    </div></div>
     <div class="stats">
       <div class="stat"><div class="lives" id="lives"></div><span>can</span></div>
       <div class="stat"><b id="lvl">1</b><span>seviye</span></div>
@@ -118,7 +130,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><button class="mute" id="mute" aria-pressed="false">Ses: Açık</button><button class="view" id="view">Görünüm: Üstten</button><button class="replay" id="replay" hidden>Topun yolunu izle</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
@@ -166,7 +178,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h3>İpuçları</h3>
     <ul>
       <li>Bir topu kaçırırsan <b>Topun yolunu izle</b> ile karıştırmayı yavaş çekimde yeniden izleyebilirsin.</li>
-      <li>Sağ üstteki düğme kamerayı üstten ve eğik görünüm arasında değiştirir, sol üstteki düğme sesi açıp kapatır.</li>
+      <li>Sağ üstteki simgelerle sesi açıp kapatabilir (hoparlör) ve kamerayı üstten ve eğik görünüm arasında değiştirebilirsin (göz).</li>
     </ul>
     <button class="go ok" id="helpOk">Anladım, oynayalım</button>
   </div>
@@ -322,10 +334,12 @@ function setCam(){
   const d=Math.max(9.8/2/t,9.8/2/t/camera.aspect)*zoom;
   if(topView){camera.position.set(0,d,.001);camera.up.set(0,0,-1);camera.lookAt(0,0,0)}
   else{camera.position.set(0,d*.8,d*.6);camera.up.set(0,1,0);camera.lookAt(0,0,0)}
-  viewBtn.textContent='Görünüm: '+(topView?'Üstten':'Eğik');
+  viewBtn.setAttribute('aria-label','Kamera açısı: '+(topView?'Üstten':'Eğik'));viewBtn.setAttribute('aria-pressed',String(!topView));
 }
 const ro=new ResizeObserver(resize);ro.observe(board);
-viewBtn.addEventListener('click',()=>{topView=!topView;setCam()});
+viewBtn.addEventListener('click',()=>{topView=!topView;setCam();toast(topView?'Üstten görünüm':'Eğik görünüm')});
+const toastEl=document.getElementById('toast');let toastT=0;
+function toast(t){toastEl.textContent=t;toastEl.hidden=false;toastEl.animate([{opacity:0},{opacity:1}],{duration:150});clearTimeout(toastT);toastT=setTimeout(()=>toastEl.hidden=true,1200)}
 
 /* ---------- tweens ---------- */
 const E={
@@ -389,8 +403,8 @@ const SFX=(()=>{
   };
 })();
 const muteBtn=document.getElementById('mute');
-function renderMute(){muteBtn.textContent='Ses: '+(SFX.muted?'Kapalı':'Açık');muteBtn.setAttribute('aria-pressed',String(SFX.muted))}
-muteBtn.addEventListener('click',()=>{SFX.setMuted(!SFX.muted);renderMute();if(!SFX.muted){SFX.unlock();SFX.select()}});
+function renderMute(){muteBtn.setAttribute('aria-label',SFX.muted?'Ses kapalı':'Ses açık');muteBtn.setAttribute('aria-pressed',String(SFX.muted))}
+muteBtn.addEventListener('click',()=>{SFX.setMuted(!SFX.muted);renderMute();toast(SFX.muted?'Ses kapalı':'Ses açık');if(!SFX.muted){SFX.unlock();SFX.select()}});
 renderMute();
 // native haptics through Capacitor when running as an app; silently skipped in the browser
 const haptic=(kind,arg)=>{try{const H=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(H)H[kind](arg)}catch(e){}};
