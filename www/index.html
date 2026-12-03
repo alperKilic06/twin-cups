@@ -19,7 +19,7 @@
 :root{color-scheme:dark;--bg:#0b3d2e;--ink:#f4f1e8;--mute:#b9d6c8;--ball:#ffd23f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{transition:background-color .8s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 .wrap{max-width:640px;margin:0 auto;padding-block:max(14px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
@@ -63,6 +63,7 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .replay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;border:0;background:#ffd23f;color:#2a2000;font:800 17px "Baloo 2",system-ui,sans-serif;height:44px;padding:0 20px;border-radius:12px;box-shadow:0 3px 0 #b88a00,0 6px 18px #0006;cursor:pointer;white-space:nowrap}
 .slow{white-space:nowrap;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;background:#000b;color:#ffd23f;font:800 15px "Baloo 2",system-ui,sans-serif;padding:6px 12px;border-radius:10px;pointer-events:none}
 .fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.venue{position:absolute;left:10px;top:10px;z-index:3;background:#000a;color:#fff;font:700 13px system-ui,sans-serif;padding:5px 10px;border-radius:9px;pointer-events:none;white-space:nowrap}
 .pop{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:800 44px/1 "Baloo 2",system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;white-space:nowrap}
 .cf{position:absolute;left:50%;top:40%;width:10px;height:14px;border-radius:2px}
 .status{min-height:48px;text-align:center;font:600 18px/1.3 "Baloo 2",system-ui,sans-serif}
@@ -145,7 +146,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="stat"><b id="best">0</b><span>en iyi</span></div>
     </div>
   </div>
-  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="joker" id="jokerBtn" hidden aria-label="Joker kullan"><i class="card">J</i> Joker <b id="jokerN">0</b></button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
+  <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><div class="toast" id="toast" hidden></div><button class="replay" id="replay" hidden>Topun yolunu izle</button><button class="joker" id="jokerBtn" hidden aria-label="Joker kullan"><i class="card">J</i> Joker <b id="jokerN">0</b></button><button class="rclose" id="rclose" hidden aria-label="Tekrarı kapat">✕ Kapat</button><div class="slow" id="slow" hidden>Yavaş çekim</div><div class="venue" id="venue" hidden></div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
     <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
@@ -185,6 +186,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <li>Her seviyede karıştırma uzar ve hızlanır.</li>
       <li>5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir.</li>
       <li>8. seviyeden itibaren masaya <b>üçüncü sıra</b> (yeşil bardaklar) gelir: üç top, üç seçim. Hepsini bilmenin ödülü ×1.5.</li>
+      <li>Her 10 seviyede masa yeni bir <b>mekâna</b> taşınır: Çay bahçesi, Kahvehane, Lunapark, Sahil… Yeni oyunda kendi masana dönersin.</li>
       <li>9. seviyeden sonra sıralar komple yer değiştirebilir.</li>
     </ul>
     <h3>Oyun modları</h3>
@@ -241,7 +243,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 board.querySelector('.load').remove();board.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x06281e);
 const camera=new THREE.PerspectiveCamera(38,1,.1,100);
-scene.add(new THREE.HemisphereLight(0xfff6e0,0x2a4a3a,.65));
+const hemi=new THREE.HemisphereLight(0xfff6e0,0x2a4a3a,.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(-4,12,5);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});sun.shadow.bias=-.0005;
 scene.add(sun);
@@ -260,6 +262,39 @@ const table=new THREE.Mesh(new THREE.PlaneGeometry(8.6,8.6),new THREE.MeshStanda
 table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
 const wood=new THREE.MeshStandardMaterial({color:lin(0x7a4522),roughness:.6});
 [[0,-4.55,9.6,.5],[0,4.55,9.6,.5],[-4.55,0,.5,8.6],[4.55,0,.5,8.6]].forEach(([x,z,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.45,d),wood);m.position.set(x,.22,z);m.castShadow=m.receiveShadow=true;scene.add(m)});
+// venues: every 10 levels the table moves somewhere new (normal play only; daily and duel keep the player's own table)
+function canvasTex(draw){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');draw(g);
+  const v=g.createRadialGradient(256,256,180,256,256,380);v.addColorStop(0,'#0000');v.addColorStop(1,'#0006');g.fillStyle=v;g.fillRect(0,0,512,512);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const VENUE_TEX={
+  cay:g=>{g.fillStyle='#2c6a47';g.fillRect(0,0,512,512);g.fillStyle='#ffffff16';
+    for(let i=0;i<512;i+=64){g.fillRect(i,0,32,512);g.fillRect(0,i,512,32)}
+    g.fillStyle='#9fd18a33';for(let k=0;k<14;k++){const a=k/14*Math.PI*2,x=256+Math.cos(a)*236,y=256+Math.sin(a)*236;g.save();g.translate(x,y);g.rotate(a+1);g.beginPath();g.ellipse(0,0,22,9,0,0,Math.PI*2);g.fill();g.restore()}},
+  kahve:g=>{g.fillStyle='#5a3418';g.fillRect(0,0,512,512);let s=5;
+    for(let y=0;y<512;y+=48){g.fillStyle=y%96?'#0000001a':'#ffffff0a';g.fillRect(0,y,512,46)}
+    for(let i=0;i<220;i++){s=s*16807%2147483647;const y=s%512;g.strokeStyle='#2a14081c';g.lineWidth=1+i%2;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(170,y+6,340,y-6,512,y+(i%5)-2);g.stroke()}
+    [[0,1],[512,-1]].forEach(([y0,d])=>{for(let k=0;k<12;k++){g.fillStyle=k%2?'#e8d5b026':'#1a0b0426';g.beginPath();g.moveTo(16+k*40,y0);g.lineTo(36+k*40,y0);g.lineTo(26+k*40,y0+d*70);g.fill()}})},
+  luna:g=>{g.fillStyle='#2a1546';g.fillRect(0,0,512,512);
+    for(let k=0;k<24;k++){if(k%2)continue;g.fillStyle='#3d2163';g.beginPath();g.moveTo(256,256);g.arc(256,256,400,k/24*Math.PI*2,(k+1)/24*Math.PI*2);g.fill()}
+    let s=3;g.fillStyle='#ffe9a033';for(let i=0;i<40;i++){s=s*16807%2147483647;const x=s%512;s=s*16807%2147483647;const y=s%512;g.beginPath();g.arc(x,y,2+i%3,0,7);g.fill()}},
+  sahil:g=>{g.fillStyle='#2e5a6b';g.fillRect(0,0,512,512);let s=9;
+    for(let x=0;x<512;x+=64){g.fillStyle=x%128?'#ffffff0c':'#0000000f';g.fillRect(x,0,62,512);g.fillStyle='#00000030';g.fillRect(x+62,0,2,512);
+      for(let y=40;y<512;y+=170){g.fillStyle='#0000002a';g.beginPath();g.arc(x+12,y+(x%3)*20,3,0,7);g.arc(x+50,y+(x%3)*20,3,0,7);g.fill()}}
+    g.strokeStyle='#ffffff10';for(let i=0;i<160;i++){s=s*16807%2147483647;const x=s%512;s=s*16807%2147483647;const y=s%512;g.beginPath();g.moveTo(x,y);g.lineTo(x+(i%3)-1,y+30);g.stroke()}}
+};
+const VENUES=[null,
+  {id:'cay',name:'Çay bahçesi',wood:0x2f6b3a,bg:0x0c2615,page:'#0c3520',sun:0xfff0d0,hemi:.75},
+  {id:'kahve',name:'Kahvehane',wood:0x2a160a,bg:0x170c05,page:'#24160c',sun:0xffcf94,hemi:.5},
+  {id:'luna',name:'Lunapark',wood:0xd4a23a,bg:0x140726,page:'#1e1036',sun:0xfff0ff,hemi:.6,bulbs:true},
+  {id:'sahil',name:'Sahil',wood:0xd9d0bc,bg:0x08243b,page:'#0b2f4a',sun:0xffffff,hemi:.8}];
+const VENUE_EVERY=10;
+let venue=0;
+function venueFor(lv){return mode==='normal'&&gm!=='duel'&&lv>=VENUE_EVERY?(Math.floor(lv/VENUE_EVERY)-1)%(VENUES.length-1)+1:0}
+// lunapark: light bulbs along the wooden rail that take turns blinking
+const bulbs=new THREE.Group(),bulbA=new THREE.MeshBasicMaterial({color:0xffe27a}),bulbB=new THREE.MeshBasicMaterial({color:0xff5fa2});
+{const bg=new THREE.SphereGeometry(.09,10,8);let k=0;
+  for(let i=-4.4;i<=4.41;i+=.55)[[i,-4.55],[i,4.55],[-4.55,i],[4.55,i]].forEach(([x,z])=>{const b=new THREE.Mesh(bg,k++%2?bulbA:bulbB);b.position.set(x,.5,z);bulbs.add(b)});
+  bulbs.visible=false;scene.add(bulbs)}
 const lineMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.08});
 let rowLines=[];
 function setRows(n){NR=n;ROWZ=n===3?[-3.1,0,3.1]:[-2.0,2.0];rowLines.forEach(l=>scene.remove(l));
@@ -342,9 +377,17 @@ function dress(m){
     if(kind==='handle'){e.position.x=.8;e.rotation.z=-Math.PI/2}
     m.inner.add(e)});
 }
-function applyTable(){const L=LOOK.table[wallet.sel.table]||LOOK.table.felt;
-  table.material.map=texCache[wallet.sel.table]||(texCache[wallet.sel.table]=L.tex());table.material.needsUpdate=true;
-  wood.color.copy(lin(L.wood));scene.background.copy(lin(L.bg))}
+function applyTable(){const V=VENUES[venue];
+  if(V){table.material.map=texCache['v_'+V.id]||(texCache['v_'+V.id]=canvasTex(VENUE_TEX[V.id]));
+    wood.color.copy(lin(V.wood));scene.background.copy(lin(V.bg));sun.color.set(V.sun);hemi.intensity=V.hemi;bulbs.visible=!!V.bulbs}
+  else{const L=LOOK.table[wallet.sel.table]||LOOK.table.felt;
+    table.material.map=texCache[wallet.sel.table]||(texCache[wallet.sel.table]=L.tex());
+    wood.color.copy(lin(L.wood));scene.background.copy(lin(L.bg));sun.color.set(0xffffff);hemi.intensity=.65;bulbs.visible=false}
+  table.material.needsUpdate=true;
+  document.documentElement.style.setProperty('--bg',V?V.page:'#0b3d2e');
+  venueEl.textContent=V?V.name:'';venueEl.hidden=!V}
+// switch venue when the level calls for it; returns the new venue when it changed
+function setVenue(){const v=venueFor(level);if(v===venue)return null;venue=v;applyTable();return VENUES[v]}
 const ballLook=()=>LOOK.ball[wallet.sel.ball]||LOOK.ball.yellow;
 
 // g = place on table (position, lean, scale); hinge = back rim edge; the cup tips open toward the top of the screen
@@ -369,7 +412,7 @@ function setCam(){
 }
 const ro=new ResizeObserver(resize);ro.observe(board);
 viewBtn.addEventListener('click',()=>{topView=!topView;setCam();toast(topView?'Üstten görünüm':'Eğik görünüm')});
-const toastEl=document.getElementById('toast');let toastT=0;
+const venueEl=document.getElementById('venue');const toastEl=document.getElementById('toast');let toastT=0;
 function toast(t){toastEl.textContent=t;toastEl.hidden=false;toastEl.animate([{opacity:0},{opacity:1}],{duration:150});clearTimeout(toastT);toastT=setTimeout(()=>toastEl.hidden=true,1200)}
 
 /* ---------- tweens ---------- */
@@ -385,6 +428,7 @@ function tween(dur,fn,ease=E.io){return new Promise(res=>tweens.push({t0:perform
 function frame(now){
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];const t=Math.min(1,(now-w.t0)/w.dur);w.fn(w.ease(t),t);if(t>=1){tweens.splice(i,1);w.res()}}
   cups.forEach(c=>{const p=c.m.g.position;c.m.ball.position.set(p.x,c.m.ballY,p.z);c.m.ring.position.set(p.x,.02,p.z)});
+  if(bulbs.visible){const on=(now/350|0)%2;bulbA.color.setHex(on?0xffe27a:0x5a4a20);bulbB.color.setHex(on?0x5a2038:0xff5fa2)}
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -479,6 +523,7 @@ function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h
 function build(){
   clearCups();
   setRows(mode==='normal'&&gm!=='duel'&&level>=THIRD_ROW?3:2);
+  const nv=setVenue();if(nv){popup(nv.name);toast('Yeni mekân: '+nv.name)}
   for(let r=0;r<NR;r++)for(let col=0;col<3;col++){const m=makeCup(r);m.g.position.set(COLX[col],0,ROWZ[r]);m.hit.userData.id=cups.length;cups.push({m,row:r,col,ball:false})}
   ROWZ.forEach((_,r)=>{const row=cups.filter(c=>c.row===r);const c=row[rnd()*3|0];c.ball=true;c.m.ball.visible=true});
 }
@@ -584,6 +629,7 @@ async function pick(c){const tk=gameToken;
   countUp(score,score+gained);score+=gained;renderLives();saveBest();
   const head=all?`${NR===3?'Üçü':'İkisi'} de doğru! +${gained}`:hits?`${NR===3?hits+' doğru':'Biri doğru'}. +${gained}`:NR===3?'Hepsi kaçtı.':'İkisi de kaçtı.';
   if(!all)replayBtn.hidden=false;
+  if(all&&venueFor(level)!==venue&&venueFor(level))note+=(note?' · ':'')+`Sıradaki mekân: ${VENUES[venueFor(level)].name}!`;
   if(all&&level===THIRD_ROW&&mode==='normal'&&gm!=='duel')note+=(note?' · ':'')+'Sıradaki turda üçüncü sıra geliyor!';
   if(lives<=0||(gm==='time'&&timeUp)){gameOver(gm==='time'?'Süre doldu! '+head:head);return}
   setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=gm==='time';
@@ -716,7 +762,7 @@ function renderShop(){
 function choose(id){wallet.sel[shopTab]=id;saveWallet();
   if(shopTab==='cup')cups.forEach(c=>dress(c.m));
   else if(shopTab==='ball')cups.forEach(c=>c.m.ball.material=ballLook());
-  else applyTable();
+  else{venue=0;applyTable()}
   renderShop();}
 itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;SFX.unlock();
   if(b.dataset.joker){if(wallet.coins<JOKER_PRICE)return;wallet.coins-=JOKER_PRICE;wallet.jokers=(wallet.jokers||0)+1;saveWallet();renderCoins(true);SFX.win();haptic('notification',{type:'SUCCESS'});renderShop();return}
