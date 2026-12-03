@@ -38,6 +38,7 @@ Her modun en iyi skoru ayrı saklanır; seçili mod hatırlanır.
   - Masa: Yeşil çuha, Gece mavisi (80), Kırmızı kadife (120), Ahşap masa (200)
 - Joker (3000 jeton, tekrar alınabilir): seçim sırasında mor Joker düğmesi çıkar; basınca henüz seçilmemiş sıradaki topun bardağı kısa süre açılır. Turda en fazla bir kez, günlük meydan okumada kullanılamaz. Normal oyunda her 10. seviyeye çıkışta 1 Joker hediye.
 - Üçüncü sıra: 8. seviyeden itibaren (klasik, zamana karşı ve tek can modlarında) masaya üçüncü bir sıra ve üçüncü bir top gelir; her sıradan bir bardak seçilir. Üçü de doğruysa puan ×1,5 ve +10 jeton. Düelloda ve günlük meydan okumada iki sıra kalır.
+- Mekânlar: normal oyunda her 10 seviyede masa yeni bir mekâna taşınır (10 Çay bahçesi, 20 Kahvehane, 30 Lunapark, 40 Sahil, sonra baştan). Masa dokusu, çerçeve, ışık ve sayfa rengi değişir; Lunapark'ta çerçevede yanıp sönen ampuller var. Yeni oyunda, günlükte ve düelloda oyuncunun kendi masası kullanılır. Mekân listesi kodda `VENUES` / `VENUE_TEX`.
 - Jeton, alınan ve seçili görünümler cihazda (localStorage) saklanır.
 
 ## Günlük meydan okuma
