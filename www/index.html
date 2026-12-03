@@ -42,7 +42,30 @@ h1{font:800 34px/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margi
 .cf{position:absolute;left:50%;top:40%;width:10px;height:14px;border-radius:2px}
 .status{min-height:48px;text-align:center;font:600 18px/1.3 "Baloo 2",system-ui,sans-serif}
 .status small{display:block;font:14px/1.4 system-ui,sans-serif;color:var(--mute)}
-.ctrl{display:flex}.ctrl .go{flex:1}
+[hidden]{display:none!important}
+.ctrl{display:flex;gap:10px}.ctrl .go{flex:1}
+.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2b705 60%,#a87400);box-shadow:inset 0 0 0 2px #c98f00;vertical-align:-2px}
+.shopbtn{border:0;background:#00000040;color:var(--ink);font:700 16px system-ui,sans-serif;height:48px;padding:0 14px;border-radius:14px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.shopbtn:disabled{opacity:.45;cursor:default}
+.sheet{position:fixed;inset:0;z-index:10;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.panel{background:#10523c;width:100%;max-width:640px;max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -10px 30px #0007}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.phead h2{font:800 28px/1 "Baloo 2",system-ui,sans-serif;margin:0;flex:1}
+.wallet{font:800 20px "Baloo 2",system-ui,sans-serif;display:flex;align-items:center;gap:6px}
+.x{border:0;background:#ffffff1f;color:var(--ink);font:600 15px system-ui,sans-serif;height:40px;padding:0 14px;border-radius:10px;cursor:pointer}
+.tabs{display:flex;background:#00000033;border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:none;color:var(--mute);font:600 15px system-ui,sans-serif;height:40px;border-radius:9px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.item{background:#00000030;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.item.on{box-shadow:inset 0 0 0 3px var(--ball)}
+.sw{width:64px;height:64px;border-radius:50%;box-shadow:inset 0 -6px 10px #0005,0 3px 6px #0004}
+.item b{font:700 15px system-ui,sans-serif}
+.item button{border:0;width:100%;height:38px;border-radius:10px;font:700 14px system-ui,sans-serif;cursor:pointer;background:var(--ball);color:#2a2000;display:flex;align-items:center;justify-content:center;gap:5px}
+.item button.sel{background:#ffffff26;color:var(--ink)}
+.item button:disabled{background:#ffffff14;color:var(--mute);cursor:default}
+.hint{font-size:13px;color:var(--mute);margin:12px 0 0}
+
 .seg{display:flex;background:#00000033;border-radius:14px;padding:4px;gap:2px}
 .seg button{border:0;background:none;color:var(--mute);font:600 15px system-ui,sans-serif;padding:0 12px;height:40px;border-radius:10px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -70,11 +93,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="board" id="board"><div class="load">3D masa yükleniyor…</div><div class="fx" id="fx"></div><button class="mute" id="mute" aria-pressed="false">Ses: Açık</button><button class="view" id="view">Görünüm: Üstten</button><button class="replay" id="replay" hidden>Topun yolunu izle</button><div class="slow" id="slow" hidden>Yavaş çekim</div></div>
   <div class="status" id="status">İki topu takip et<small>Üst sıradaki ve alt sıradaki top aynı anda karışacak.</small></div>
   <div class="ctrl">
+    <button class="shopbtn" id="shopBtn" aria-label="Mağaza"><i class="coin"></i><span id="coins">0</span>&nbsp;Mağaza</button>
     <button class="go" id="go">Başla</button>
   </div>
   <p class="help">Kurallar: Her sırada bir top var. Tur başında toplar gösterilir, sonra bardaklar kapanıp karışır. Karıştırma bitince 2 bardağa dokun. İki top da doğruysa 100 puan ve bir üst seviye, biri doğruysa 30 puan (seviye çarpanıyla). Kaçırılan her top bir can götürür. Seviye arttıkça karıştırma uzar ve hızlanır; 5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir, 9. seviyeden sonra sıralar komple yer değiştirebilir. Sağ üstteki düğme kamerayı tam üstten ve eğik görünüm arasında değiştirir.</p>
 </div>
 
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="phead"><h2 id="shopTitle">Mağaza</h2><span class="wallet"><i class="coin"></i><span id="coins2">0</span></span><button class="x" id="closeShop">Kapat</button></div>
+    <div class="tabs" id="tabs"><button data-t="cup" aria-pressed="true">Bardak</button><button data-t="ball" aria-pressed="false">Top</button><button data-t="table" aria-pressed="false">Masa</button></div>
+    <div class="items" id="items"></div>
+    <p class="hint">Jeton kazanmak için: iki topu bil 10 jeton + seviye başına 2, tek top 3 jeton, 3 saniyede seçersen +5.</p>
+  </div>
+</div>
 <script src="vendor/three.min.js"></script>
 <script>
 {
@@ -102,9 +134,14 @@ sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-6,right
 scene.add(sun);
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 
-function feltTexture(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
-  const r=g.createRadialGradient(256,240,40,256,256,360);r.addColorStop(0,'#1a8a5f');r.addColorStop(1,'#0c5a3d');g.fillStyle=r;g.fillRect(0,0,512,512);
+function feltTexture(c1='#1a8a5f',c2='#0c5a3d'){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  const r=g.createRadialGradient(256,240,40,256,256,360);r.addColorStop(0,c1);r.addColorStop(1,c2);g.fillStyle=r;g.fillRect(0,0,512,512);
   let s=7;for(let i=0;i<9000;i++){s=s*16807%2147483647;const x=s%512;s=s*16807%2147483647;const y=s%512;g.fillStyle=i%2?'#ffffff0a':'#0000000c';g.fillRect(x,y,2,2)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+function woodTexture(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  g.fillStyle='#9a6532';g.fillRect(0,0,512,512);let s=11;
+  for(let y=0;y<512;y+=64){g.fillStyle=y%128?'#00000014':'#ffffff0d';g.fillRect(0,y,512,62);g.fillStyle='#0000002a';g.fillRect(0,y+62,512,2)}
+  for(let i=0;i<260;i++){s=s*16807%2147483647;const y=s%512;s=s*16807%2147483647;const x=s%512;g.strokeStyle=i%3?'#5a32121f':'#ffffff10';g.lineWidth=1+(i%3);g.beginPath();g.moveTo(0,y);g.bezierCurveTo(170,y+(x%14)-7,340,y-(x%10)+5,512,y+(x%6)-3);g.stroke()}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 const table=new THREE.Mesh(new THREE.PlaneGeometry(8.6,8.6),new THREE.MeshStandardMaterial({map:feltTexture(),roughness:.95}));
 table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
@@ -113,29 +150,97 @@ const wood=new THREE.MeshStandardMaterial({color:lin(0x7a4522),roughness:.6});
 const lineMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.08});
 ROWZ.forEach(z=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(7.6,.06),lineMat);l.rotation.x=-Math.PI/2;l.position.set(0,.005,z);scene.add(l)});
 
-// upside-down cup: wide rim on the table, closed narrow top
-const prof=[[0,1.62],[.58,1.62],[.62,1.56],[.88,.14],[.95,.06],[.93,0],[.86,0],[.82,.12]].map(([x,y])=>new THREE.Vector2(x,y)).reverse();
-const cupGeo=new THREE.LatheGeometry(prof,48);
+// upside-down cups: wide rim on the table, closed top; one lathe profile per shape (top centre -> rim)
+const lathe=pts=>new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)).reverse(),48);
+const GEO={
+  classic:lathe([[0,1.62],[.58,1.62],[.62,1.56],[.88,.14],[.95,.06],[.93,0],[.86,0],[.82,.12]]),
+  tea:lathe([[0,1.62],[.56,1.62],[.64,1.52],[.72,1.18],[.62,.8],[.56,.58],[.68,.28],[.86,.05],[.85,0],[.79,0],[.75,.14]]),
+  mug:lathe([[0,1.3],[.7,1.3],[.75,1.24],[.84,.1],[.89,.04],[.87,0],[.8,0],[.78,.1]])
+};
 const bandGeo=new THREE.CylinderGeometry(.745,.8,.26,48,1,true);
+const teaRimGeo=new THREE.TorusGeometry(.85,.035,8,48),mugBandGeo=new THREE.CylinderGeometry(.8,.82,.12,48,1,true),handleGeo=new THREE.TorusGeometry(.3,.075,10,24,Math.PI);
 const ringGeo=new THREE.TorusGeometry(1.02,.06,10,48);
 const hitGeo=new THREE.CylinderGeometry(.75,1,1.7,16),hitMat=new THREE.MeshBasicMaterial({visible:false});
 const ballGeo=new THREE.SphereGeometry(.38,32,20);
-const bandMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,side:THREE.DoubleSide});
-const ballMat=new THREE.MeshStandardMaterial({color:lin(0xffcc22),roughness:.3,metalness:.05});
-const cupMats=[new THREE.MeshStandardMaterial({color:lin(0xe0302f),roughness:.35,side:THREE.DoubleSide}),new THREE.MeshStandardMaterial({color:lin(0x2c6ae6),roughness:.35,side:THREE.DoubleSide})];
+const std=(hex,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:lin(hex),roughness:.35,side:THREE.DoubleSide},o));
+const glow=hex=>std(hex,{emissive:lin(hex),emissiveIntensity:.55,roughness:.3});
+function nazarTexture(){const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+  // rings drawn as horizontal bands become concentric circles around the sphere's top pole
+  [['#111',0,22],['#8fd3f7',22,48],['#ffffff',48,78],['#1450b4',78,256]].forEach(([col,a,b])=>{g.fillStyle=col;g.fillRect(0,a,256,b-a)});
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+
+/* ---------- skins: shop items and how each one is built ---------- */
+const SKINS={
+  cup:[
+    {id:'classic',name:'Klasik',price:0,sw:'linear-gradient(90deg,#e0302f 50%,#2c6ae6 50%)'},
+    {id:'tea',name:'Çay bardağı',price:100,sw:'radial-gradient(circle at 40% 35%,#f0a868,#a8441a 65%,#6b2a0c)'},
+    {id:'mug',name:'Kahve fincanı',price:150,sw:'linear-gradient(90deg,#f4efe6 50%,#1f8a9e 50%)'},
+    {id:'neon',name:'Neon',price:250,sw:'linear-gradient(90deg,#ff3fa4 50%,#28e0ff 50%)'},
+    {id:'gold',name:'Altın kupa',price:400,sw:'linear-gradient(90deg,#f2c14e 50%,#cfd4dc 50%)'}],
+  ball:[
+    {id:'yellow',name:'Sarı top',price:0,sw:'radial-gradient(circle at 35% 30%,#fff6c4,#ffcc22 55%,#c99a00)'},
+    {id:'marble',name:'Mavi bilye',price:60,sw:'radial-gradient(circle at 35% 30%,#d8ecff,#2f7de1 55%,#123f8a)'},
+    {id:'tennis',name:'Tenis topu',price:80,sw:'radial-gradient(circle at 35% 30%,#f6ffc0,#cfe83a 55%,#8da514)'},
+    {id:'nazar',name:'Nazar boncuğu',price:200,sw:'radial-gradient(circle,#111 0 12%,#8fd3f7 12% 26%,#fff 26% 42%,#1450b4 42%)'},
+    {id:'goldball',name:'Altın top',price:300,sw:'radial-gradient(circle at 35% 30%,#fff1c2,#f2c14e 50%,#a8781a)'}],
+  table:[
+    {id:'felt',name:'Yeşil çuha',price:0,sw:'radial-gradient(circle,#1a8a5f,#0c5a3d)'},
+    {id:'night',name:'Gece mavisi',price:80,sw:'radial-gradient(circle,#2a4f9a,#0f2350)'},
+    {id:'velvet',name:'Kırmızı kadife',price:120,sw:'radial-gradient(circle,#b3213a,#5f0d1b)'},
+    {id:'wood',name:'Ahşap masa',price:200,sw:'repeating-linear-gradient(0deg,#9a6532 0 10px,#8a5a2c 10px 12px)'}]
+};
+const LOOK={
+  cup:{
+    classic:{geo:'classic',mats:[std(0xe0302f),std(0x2c6ae6)],extra:()=>[[bandGeo,std(0xffffff,{roughness:.4}),.82]]},
+    tea:{geo:'tea',mats:[std(0xb8521e,{roughness:.12}),std(0x7a2f10,{roughness:.12})],extra:()=>[[teaRimGeo,std(0xe2b04a,{metalness:.5,roughness:.3}),.05,'flat']]},
+    mug:{geo:'mug',mats:[std(0xf4efe6,{roughness:.22}),std(0x1f8a9e,{roughness:.22})],extra:r=>[[mugBandGeo,std(r?0xffffff:0xc0262d),.32],[handleGeo,null,.62,'handle']]},
+    neon:{geo:'classic',mats:[glow(0xff3fa4),glow(0x28e0ff)],extra:()=>[[bandGeo,std(0x1b1b24),.82]]},
+    gold:{geo:'classic',mats:[std(0xf2c14e,{metalness:.55,roughness:.28}),std(0xcfd4dc,{metalness:.55,roughness:.28})],extra:()=>[[bandGeo,std(0x3a2a12),.82]]}
+  },
+  ball:{
+    yellow:std(0xffcc22,{roughness:.3,metalness:.05,side:THREE.FrontSide}),
+    marble:std(0x2f7de1,{roughness:.08,metalness:.1,side:THREE.FrontSide}),
+    tennis:std(0xcfe83a,{roughness:.95,side:THREE.FrontSide}),
+    nazar:new THREE.MeshStandardMaterial({map:nazarTexture(),roughness:.2}),
+    goldball:std(0xf2c14e,{metalness:.6,roughness:.25,side:THREE.FrontSide})
+  },
+  table:{
+    felt:{tex:()=>feltTexture(),wood:0x7a4522,bg:0x06281e},
+    night:{tex:()=>feltTexture('#2a4f9a','#0f2350'),wood:0x2b2b33,bg:0x0a1630},
+    velvet:{tex:()=>feltTexture('#b3213a','#5f0d1b'),wood:0xc9a04a,bg:0x2a070d},
+    wood:{tex:woodTexture,wood:0x3b2210,bg:0x1a0f08}
+  }
+};
+const texCache={};
+let wallet={coins:0,owned:['classic','yellow','felt'],sel:{cup:'classic',ball:'yellow',table:'felt'}};
+try{const w=JSON.parse(localStorage.getItem('twinCupsWallet')||'null');if(w&&w.sel)wallet=Object.assign(wallet,w)}catch(e){}
+const saveWallet=()=>{try{localStorage.setItem('twinCupsWallet',JSON.stringify(wallet))}catch(e){}};
+
+// rebuild a cup's visible parts for the selected cup skin (the invisible tap target stays)
+function dress(m){
+  const L=LOOK.cup[wallet.sel.cup]||LOOK.cup.classic,mat=L.mats[m.r];
+  m.inner.children.filter(o=>o!==m.hit).forEach(o=>m.inner.remove(o));
+  const body=new THREE.Mesh(GEO[L.geo],mat);body.castShadow=true;m.inner.add(body);
+  L.extra(m.r).forEach(([geo,mt,y,kind])=>{const e=new THREE.Mesh(geo,mt||mat);e.position.y=y;e.castShadow=true;
+    if(kind==='flat')e.rotation.x=Math.PI/2;
+    if(kind==='handle'){e.position.x=.8;e.rotation.z=-Math.PI/2}
+    m.inner.add(e)});
+}
+function applyTable(){const L=LOOK.table[wallet.sel.table]||LOOK.table.felt;
+  table.material.map=texCache[wallet.sel.table]||(texCache[wallet.sel.table]=L.tex());table.material.needsUpdate=true;
+  wood.color.copy(lin(L.wood));scene.background.copy(lin(L.bg))}
+const ballLook=()=>LOOK.ball[wallet.sel.ball]||LOOK.ball.yellow;
 
 // g = place on table (position, lean, scale); hinge = back rim edge; the cup tips open toward the top of the screen
 function makeCup(r){
   const g=new THREE.Group(), hinge=new THREE.Group(), inner=new THREE.Group();
   hinge.position.z=-.92;inner.position.z=.92;
-  const body=new THREE.Mesh(cupGeo,cupMats[r]);body.castShadow=true;inner.add(body);
   // invisible, slightly larger tap target: easier to hit than the cup mesh itself
   const hit=new THREE.Mesh(hitGeo,hitMat);hit.position.y=.85;inner.add(hit);
-  const band=new THREE.Mesh(bandGeo,bandMat);band.position.y=.82;band.castShadow=true;inner.add(band);
   hinge.add(inner);g.add(hinge);g.scale.setScalar(CUPS);
   const ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffffff}));ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
-  const ball=new THREE.Mesh(ballGeo,ballMat);ball.castShadow=true;ball.visible=false;scene.add(ball);
-  scene.add(g);return {g,hinge,ring,ball,body,hit,ballY:.38};
+  const ball=new THREE.Mesh(ballGeo,ballLook());ball.rotation.x=0;ball.castShadow=true;ball.visible=false;scene.add(ball);
+  scene.add(g);const m={g,hinge,inner,ring,ball,hit,r,ballY:.38};dress(m);return m;
 }
 
 function resize(){const w=board.clientWidth,h=board.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();setCam()}
@@ -268,7 +373,7 @@ async function shuffle(){
 }
 
 async function round(){
-  phase='show';go.disabled=true;picks=[];replayBtn.hidden=true;
+  phase='show';go.disabled=true;shopBtn.disabled=true;picks=[];replayBtn.hidden=true;
   // old cups pop away
   if(cups.length){cups.forEach(c=>c.m.ring.visible=false);await stagger(cups,50,c=>tween(280,t=>{c.m.g.scale.setScalar(CUPS*(1-t));c.m.ball.scale.setScalar(1-t)},E.inBack))}
   build();lvlEl.textContent=level;
@@ -292,13 +397,15 @@ async function round(){
   setStatus('İki bardak seç','Topların hangi bardaklarda olduğunu düşünüyorsun?');
 }
 
-const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tapPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.7);
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(phase!=='pick')return;
   const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,camera);
-  const hit=ray.intersectObjects(cups.map(c=>c.m.hit))[0];
-  if(hit)pick(cups[hit.object.userData.id]);
+  // pick the cup nearest to where the tap ray crosses cup height: robust, and forgiving near the edges
+  const pt=new THREE.Vector3();if(!ray.ray.intersectPlane(tapPlane,pt))return;
+  let best=null,bd=1.2;cups.forEach(c=>{const p=c.m.g.position,d=Math.hypot(p.x-pt.x,p.z-pt.z);if(d<bd){bd=d;best=c}});
+  if(best)pick(best);
 });
 
 async function pick(c){
@@ -319,20 +426,23 @@ async function pick(c){
   const hits=picks.filter(p=>p.ball).length;let gained=0,note='';
   if(hits===2){streak++;wins++;const bonus=Math.min(2,1+.2*(streak-1));gained=Math.round(100*L.mult*bonus)+(fast?25:0);note=streak>1?`Seri ×${streak}`:'';if(fast)note+=(note?' · ':'')+'Hız bonusu +25';level++;lvlEl.textContent=level;lvlEl.animate([{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'});haptic('notification',{type:'SUCCESS'});note+=(note?' · ':'')+`Seviye ${level} açıldı!`;confetti();SFX.win()}
   else{streak=0;haptic('notification',{type:hits?'WARNING':'ERROR'});if(hits===1)gained=Math.round(30*L.mult);lives-=2-hits;if(lives>0)(hits?SFX.half:SFX.miss)()}
+  // coins: the shop currency
+  const coinsWon=hits===2?10+2*(level-1)+(fast?5:0):hits*3;
+  if(coinsWon){wallet.coins+=coinsWon;saveWallet();renderCoins(true);note+=(note?' · ':'')+`+${coinsWon} jeton`}
   if(gained)popup('+'+gained);
   countUp(score,score+gained);score+=gained;renderLives();
   if(score>best){best=score;bestEl.textContent=best;try{localStorage.setItem('ciftBardakBest',best)}catch(e){}}
   const head=hits===2?`İkisi de doğru! +${gained}`:hits===1?`Biri doğru. +${gained}`:'İkisi de kaçtı.';
   if(hits<2)replayBtn.hidden=false;
-  if(lives<=0){phase='over';SFX.over();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;return}
-  setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;
+  if(lives<=0){phase='over';SFX.over();setStatus(`Oyun bitti · ${score} puan`,head+' Tekrar denemek için Başla.');go.textContent='Yeniden başla';go.disabled=false;shopBtn.disabled=false;return}
+  setStatus(head,note||'Sıradaki tur için devam et.');phase='between';go.textContent='Sonraki tur';go.disabled=false;shopBtn.disabled=false;
 }
 
 /* slow-motion replay of the last shuffle */
 const replayBtn=document.getElementById('replay'),slowEl=document.getElementById('slow');
 async function replay(){
   if(!replayLog||!['between','over'].includes(phase))return;
-  const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;
+  const prev=phase,goTxt=go.textContent;phase='replay';replayBtn.hidden=true;go.disabled=true;shopBtn.disabled=true;
   setStatus('Tekrar izleniyor','Sarı halkalar topların yolunu gösteriyor.');
   cups.forEach(c=>c.m.ring.visible=false);
   await Promise.all(cups.filter(c=>c.m.hinge.rotation.x<-.01).map(c=>closeCup(c,380)));
@@ -346,9 +456,36 @@ async function replay(){
   picks.filter(p=>!p.ball).forEach(p=>ringIn(p,0xff5a5a));
   SFX.open();await Promise.all(cups.filter(c=>c.ball).map(c=>openCup(c)));SFX.bounce();
   setStatus('İşte toplar buradaydı','Kırmızı halka senin seçimin. Bir dahakine yakalarsın!');
-  phase=prev;go.textContent=goTxt;go.disabled=false;replayBtn.hidden=false;
+  phase=prev;go.textContent=goTxt;go.disabled=false;shopBtn.disabled=false;replayBtn.hidden=false;
 }
 replayBtn.addEventListener('click',()=>{SFX.unlock();replay()});
+
+/* coins and shop */
+const shopBtn=document.getElementById('shopBtn'),sheet=document.getElementById('sheet'),itemsEl=document.getElementById('items'),tabsEl=document.getElementById('tabs');
+let shopTab='cup';
+function renderCoins(bump){['coins','coins2'].forEach(id=>{const el=document.getElementById(id);el.textContent=wallet.coins;if(bump)el.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:450,easing:'ease-out'})})}
+function renderShop(){
+  [...tabsEl.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===shopTab)));
+  itemsEl.innerHTML=SKINS[shopTab].map(it=>{const own=wallet.owned.includes(it.id),on=wallet.sel[shopTab]===it.id;
+    const btn=on?'<button class="sel" disabled>Seçili</button>':own?`<button data-sel="${it.id}">Seç</button>`:
+      `<button data-buy="${it.id}" ${wallet.coins<it.price?'disabled':''}><i class="coin"></i>${it.price}</button>`;
+    return `<div class="item${on?' on':''}"><div class="sw" style="background:${it.sw}"></div><b>${it.name}</b>${btn}</div>`}).join('');
+}
+function choose(id){wallet.sel[shopTab]=id;saveWallet();
+  if(shopTab==='cup')cups.forEach(c=>dress(c.m));
+  else if(shopTab==='ball')cups.forEach(c=>c.m.ball.material=ballLook());
+  else applyTable();
+  renderShop();}
+itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;SFX.unlock();
+  if(b.dataset.buy){const it=SKINS[shopTab].find(x=>x.id===b.dataset.buy);if(!it||wallet.coins<it.price)return;
+    wallet.coins-=it.price;wallet.owned.push(it.id);renderCoins(true);SFX.win();haptic('notification',{type:'SUCCESS'});choose(it.id)}
+  else if(b.dataset.sel){SFX.select();choose(b.dataset.sel)}});
+tabsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shopTab=b.dataset.t;SFX.select();renderShop()});
+shopBtn.addEventListener('click',()=>{if(!['idle','between','over'].includes(phase))return;SFX.unlock();SFX.select();renderShop();sheet.hidden=false});
+function closeShop(){sheet.hidden=true}
+document.getElementById('closeShop').addEventListener('click',closeShop);
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeShop()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeShop()});
 
 /* HUD effects */
 function countUp(a,b){if(a===b){scoreEl.textContent=b;return}tween(600,t=>{scoreEl.textContent=Math.round(a+(b-a)*t)},E.io)}
@@ -367,7 +504,7 @@ go.addEventListener('click',()=>{
   if(['idle','over','between'].includes(phase))round();
 });
 
-renderLives();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
+renderLives();renderCoins();applyTable();build();resize();cups.filter(c=>c.ball).forEach(c=>{setOpen(c,1);c.m.ring.visible=true;c.m.ring.material.color.set(0xffd23f)});
 }
 </script>
 

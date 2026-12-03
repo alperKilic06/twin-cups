@@ -15,6 +15,15 @@ Klasik "top hangi bardakta" oyununun iki sıralı, 3D versiyonu. Üstte 3 kırm�
 - 6 adımdan uzun karıştırmalarda son hamle ağır çekimde, kalp atışı sesiyle gelir.
 - Kaçırılan bir turdan sonra "Topun yolunu izle" ile karıştırma yavaş çekimde tekrar oynatılır; sarı halkalar topları takip eder, kırmızı halka oyuncunun seçimidir.
 
+## Jeton ve mağaza
+
+- İki topu bilince 10 jeton + seviye başına 2 jeton, tek top 3 jeton, 3 saniye altı seçimde +5.
+- Mağazada (Başla düğmesinin yanında) jetonla alınan görünümler:
+  - Bardak: Klasik, Çay bardağı (100), Kahve fincanı (150), Neon (250), Altın kupa (400)
+  - Top: Sarı top, Mavi bilye (60), Tenis topu (80), Nazar boncuğu (200), Altın top (300)
+  - Masa: Yeşil çuha, Gece mavisi (80), Kırmızı kadife (120), Ahşap masa (200)
+- Jeton, alınan ve seçili görünümler cihazda (localStorage) saklanır.
+
 ## Yapı
 
 ```
