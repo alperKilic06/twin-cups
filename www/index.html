@@ -200,7 +200,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <ul>
       <li>Her seviyede karıştırma uzar ve hızlanır.</li>
       <li>5. seviyeden sonra bardaklar sıralar arasında da yer değiştirir.</li>
-      <li>8. seviyeden itibaren masaya <b>üçüncü sıra</b> (yeşil bardaklar) gelir: üç top, üç seçim. Hepsini bilmenin ödülü ×1.5.</li>
+      <li>20. seviyeden itibaren masaya <b>üçüncü sıra</b> (yeşil bardaklar) gelir: üç top, üç seçim. Hepsini bilmenin ödülü ×1.5.</li>
       <li>Her 10 seviyede masa yeni bir <b>mekâna</b> taşınır: Çay bahçesi, Kahvehane, Lunapark, Sahil… Yeni oyunda kendi masana dönersin.</li>
       <li>9. seviyeden sonra sıralar komple yer değiştirebilir.</li>
     </ul>
@@ -244,7 +244,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 const P=n=>({steps:Math.min(4+n,20),dur:Math.max(210,740-n*40),mult:1+(n-1)*.25,idle:n<3?0:Math.max(.1,.4-n*.03),cross:n<5?0:Math.min(.4,.1+(n-5)*.05),rowSwap:n<9?0:Math.min(.18,.06+(n-9)*.02),show:Math.max(1000,1800-n*60)});
 const COLX=[-2.2,0,2.2], OPEN=1.85, CUPS=.9;
 let ROWZ=[-2.0,2.0], NR=2;
-const THIRD_ROW=8; // from this level on (classic, 60 s and one-life modes) a third row of cups joins
+const THIRD_ROW=20; // from this level on (classic, 60 s and one-life modes) a third row of cups joins
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const board=document.getElementById('board'), fx=document.getElementById('fx'), statusEl=document.getElementById('status'), go=document.getElementById('go');
 const scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), livesEl=document.getElementById('lives'), lvlEl=document.getElementById('lvl'), viewBtn=document.getElementById('view');

@@ -17,7 +17,7 @@ Karakter sınırları: Apple ad 30, alt başlık 30, anahtar kelimeler 100, aç�
 Klasik bardak oyununu ikiyle çarptık. Masada iki sıra bardak var ve her sırada bir top saklı. Toplar gösterilir, bardaklar kapanır ve iki sıra aynı anda karışmaya başlar. Gözlerin iki yere birden yetişebilir mi?
 
 • Gerçek 3D bardaklar: üstten ya da eğik açıdan izle.
-• Kazandıkça hızlanır, 8. seviyeden sonra masaya üçüncü bir sıra gelir.
+• Kazandıkça hızlanır, 20. seviyeden sonra masaya üçüncü bir sıra gelir.
 • Her 10 seviyede yeni bir mekân: Çay bahçesi, Kahvehane, Lunapark, Sahil.
 • Dört oyun modu: Klasik, 60 saniye, Tek can ve aynı telefonda iki kişilik Düello.
 • Günlük meydan okuma: herkes aynı karıştırmaları oynar, sıralamada adını gör.
@@ -44,7 +44,7 @@ Gizlilik politikası: https://alperkilic06.github.io/twin-cups-play/gizlilik.htm
 The classic cup game, doubled. Two rows of cups sit on the table, each hiding one ball. You see the balls, the cups close, and both rows start shuffling at the same time. Can your eyes keep up with both?
 
 • Real 3D cups: watch from above or at an angle.
-• It speeds up as you win, and from level 8 a third row joins the table.
+• It speeds up as you win, and from level 20 a third row joins the table.
 • A new place every 10 levels: tea garden, coffee house, funfair, seaside.
 • Four modes: Classic, 60 Seconds, One Life and two-player Duel on one phone.
 • Daily challenge: everyone plays the same shuffles; see your name on the leaderboard.
