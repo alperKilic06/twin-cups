@@ -37,7 +37,7 @@ Bu dosya projenin kararlarını, özelliklerini ve bağlantılarını tek yerde 
 - **Günlük meydan okuma:** her gün herkes aynı 5 turu oynar, gün serisi, çevrimiçi sıralama.
 - **Joker:** seçim sırasında bir topun yerini kısa süre gösterir.
 - **Oyun modları:** Klasik (3 can), 60 saniye, Tek can (puan ×1,5), Düello (aynı telefonda iki kişi, 5 tur, aynı karıştırma).
-- **Üçüncü sıra:** 8. seviyeden itibaren.
+- **Üçüncü sıra:** 20. seviyeden itibaren (Murat 8. seviyeyi çok zor buldu, 4 Aralık 2026).
 - **Mekânlar:** 10 Çay bahçesi, 20 Kahvehane, 30 Lunapark, 40 Sahil, sonra baştan.
 - **Gelir modeli:** ödüllü reklamla Joker (günde 5), Joker paketleri, reklamları kaldırma, 3 oyunda bir kısa reklam. Web'de demo; uygulamada RevenueCat ve AdMob.
 
